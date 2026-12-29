@@ -1,25 +1,34 @@
-# AIGame — a little god
+# AIGame — a little god, in 3D
 
-A self-contained, offline browser god-game. Type a word into the single
-command line at the bottom and it appears in a living side-view world —
-then the world keeps going on its own: fire spreads and burns, water
-flows downhill and floods low ground, birds fly, beasts hunt, and
-where fire meets water it looks like a fight.
+A self-contained, offline browser god-game in a blocky Roblox-style 3D
+world. Type a word into the single command line at the bottom and it
+appears in the world as a creature you can actually recognise — type
+`duck` (or «اردک») and a yellow duck with an orange beak and flat feet
+waddles in, then lives by its instincts: fire spreads and burns, water
+flows downhill and floods the basin, beasts hunt their prey, birds fly.
 
 **All intelligence is local.** A bundled word→trait vocabulary with fuzzy
-matching resolves whatever you type (plurals and near-misses included).
-No AI API, no model download, no network, no running cost — open
-`index.html` and it works, even offline.
+matching (English **and Persian**) resolves whatever you type. No AI API,
+no model download, no network, no running cost — open `index.html` and
+it works, even offline. The 3D view is a tiny software renderer written
+for this project: no WebGL, no libraries.
 
 ## How to play
 
-- **One word** → a creature or object: `wolf`, `tree`, `boulder`, `storm`…
+- **Look around:** drag to orbit the camera, scroll or pinch to zoom,
+  **view** resets it. Left alone for a few seconds, the camera slowly
+  circles the world by itself.
+- **One word** → a recognisable creature or object: `duck`, `chicken`,
+  `wolf`, `elephant`, `tree`, `house`… or in Persian: «اردک» «سگ» «گربه»
+  «درخت» «خانه».
 - **Two words fuse** into one being carrying traits from both:
-  `stone bird` becomes a flying boulder that settles on the highest cliff;
-  `fire wolf` hunts while burning; `water tree` douses flames.
-- **`fire` / `water`** typed alone become raw material: fire falls, spreads
-  along the ground and ignites flammable things; water pools in basins.
-- **Click a being** to pluck it out of the world.
+  `stone bird` becomes a flying boulder that settles on the highest
+  peak; `fire wolf` hunts while burning; `water tree` douses flames.
+- **`fire` / `water`** typed alone become raw material on the terrain:
+  fire spreads cell-to-cell and ignites flammable things; water flows
+  downhill and fills the pond basin where ducks and fish swim.
+  Where they meet — steam and sparks.
+- **Click a being** (without dragging) to pluck it out of the world.
 - **undo** takes back your last word · **clear** empties the scene ·
   **reset** births a fresh world on new land.
 - **save** stores the world in this browser (localStorage).
@@ -41,9 +50,10 @@ Or just open `index.html` from disk in a browser.
 
 | File | Role |
 | --- | --- |
-| `index.html`, `css/style.css` | Page shell: full-screen canvas, god-speech dock, help, legend. Deep indigo, bone-white outlines, chunky rounded type — system fonts only, so it stays offline. |
-| `js/vocab.js` | ~160-entry word→trait presets (elements, locomotion, instinct, flammability, size, glyph), Levenshtein fuzzy + plural matching, substring heuristics for unknown words, and trait-merging for fusions. |
-| `js/world.js` | The simulation: seeded procedural terrain with cliffs; a 160×96 cellular grid for fire (falls, spreads, decays, clashes into steam) and water (falling-sand flow that floods basins); entities with gravity and instincts (wander / hunt / flee / settle), predation, ignition, undo history, and RLE serialization. |
-| `js/render.js` | Canvas renderer: indigo void with twinkling stars, bone-white terrain contour, flat elemental accents, additive fire glow, spawn flashes, steam/spark clash particles. |
+| `index.html`, `css/style.css` | Page shell: full-screen 3D canvas, god-speech dock, help, legend, camera hint chip. System fonts only, so it stays offline. |
+| `js/vocab.js` | ~185-entry word→trait presets (elements, locomotion, instinct, flammability, size, glyph), Levenshtein fuzzy + plural matching, Persian aliases («اردک»→duck, «سنگ»→stone…), substring heuristics for unknown words, and trait-merging for fusions. |
+| `js/models.js` | Blocky 3D models assembled from boxes/balls/cylinders/cones/wedges: duck (orange beak, flat feet), chicken (red comb), wolf, elephant (trunk & tusks), giraffe, penguin, crocodile, dragon, oak/pine/palm, house, sword… plus fusion modifiers (stone-grey wings, flame manes, fins). Animated: wing flap, gait, tail wag. |
+| `js/world.js` | The simulation: seeded 36×36 heightmap terrain (hills, cliffs, a pond basin, a highest peak); fire/water on the terrain grid (fire spreads & ignites, water flows downhill & pools, clash → steam); 3D entities with wander/hunt/flee/swim/settle instincts, satiation cooldowns so predators don't empty the world, undo history, and serialization. |
+| `js/render.js` | Software 3D renderer: perspective orbit camera, back-face culling, sun shading with distance haze, painter-sorted faces for terrain/water/fire cones/creatures/clouds, blob shadows, spawn-flash rings, steam/spark particles, sky gradient with sun. |
 | `js/share.js` | Save/load via localStorage and share-by-link (base64 world in the URL hash). |
-| `js/main.js` | Wiring: the command input, buttons, click-to-remove, toast, legend, and the requestAnimationFrame loop. No dependencies. |
+| `js/main.js` | Wiring: the command input, buttons, orbit/pinch camera, click-to-pluck picking (screen projection + terrain ray-march), toast, legend, and the requestAnimationFrame loop. No dependencies. |
