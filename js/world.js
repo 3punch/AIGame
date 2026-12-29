@@ -422,7 +422,7 @@
         return null;
       }
       var mx = 6 + Math.random() * (this.SIZE - 12), mz = 6 + Math.random() * (this.SIZE - 12);
-      if (isWater) { mx = this.basin.x + (Math.random() - 0.5) * 6; mz = this.basin.z + (Math.random() - 0.5) * 6; }
+      if (isWater) { mx = clamp(this.basin.x + (Math.random() - 0.5) * 6, 2, this.SIZE - 2); mz = clamp(this.basin.z + (Math.random() - 0.5) * 6, 2, this.SIZE - 2); }
       var cc = this.cellOf(mx, mz);
       for (var dz = -1; dz <= 1; dz++) {
         for (var dx = -1; dx <= 1; dx++) {
@@ -450,12 +450,16 @@
   World.prototype.spawnPoint = function (t) {
     if (t.locomotion === 'flowing' && this.lowCells.length) {
       var c = this.lowCells[Math.floor(Math.random() * this.lowCells.length)];
-      return { x: c.x + (Math.random() - 0.5) * 3, z: c.z + (Math.random() - 0.5) * 3 };
+      return {
+        x: clamp(c.x + (Math.random() - 0.5) * 3, 1, this.SIZE - 1),
+        z: clamp(c.z + (Math.random() - 0.5) * 3, 1, this.SIZE - 1)
+      };
     }
     return { x: 5 + Math.random() * (this.SIZE - 10), z: 5 + Math.random() * (this.SIZE - 10) };
   };
 
   World.prototype.addEntity = function (t, x, z, record) {
+    x = clamp(x, 0.5, this.SIZE - 0.5); z = clamp(z, 0.5, this.SIZE - 0.5);
     var y = this.heightAt(x, z);
     if (t.locomotion === 'flying') y += 7;
     if (t.locomotion === 'rising') y += 10;
