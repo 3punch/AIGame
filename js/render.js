@@ -130,8 +130,11 @@
     this.ctx = canvas.getContext('2d');
     this.azimuth = 0.85;
     this.elevation = 0.62;
-    this.radius = 82;
-    this.target = { x: 36, y: 4, z: 36 };
+    var S0 = global.Game.SIZE || 96;
+    this.radius = S0 * 1.25;
+    this.target = { x: S0 / 2, y: 4, z: S0 / 2 };
+    this.lightMul = 1;
+    this.shakeAmpW = 0;
     this.t = 0;
     this.camPos = [0, 40, 90];
     this.right = [1, 0, 0]; this.up2 = [0, 1, 0]; this.fwd = [0, 0, -1];
@@ -166,6 +169,11 @@
       tg.y + r * Math.sin(el),
       tg.z + r * Math.cos(el) * Math.cos(az)
     ];
+    if (this.shakeAmpW > 0) {
+      this.camPos[0] += (Math.random() - 0.5) * this.shakeAmpW;
+      this.camPos[1] += (Math.random() - 0.5) * this.shakeAmpW * 0.6;
+      this.camPos[2] += (Math.random() - 0.5) * this.shakeAmpW;
+    }
     this.fwd = norm3([tg.x - this.camPos[0], tg.y - this.camPos[1], tg.z - this.camPos[2]]);
     this.right = norm3(cross(this.fwd, [0, 1, 0]));
     this.up2 = cross(this.right, this.fwd);
@@ -197,7 +205,7 @@
       sp.push(pr); depth += pr.depth;
     }
     var col = typeof colorHexOrRgb === 'string' ? hexRgb(colorHexOrRgb) : colorHexOrRgb;
-    var li = 0.66 + 0.42 * Math.max(0, worldN[0] * LIGHT[0] + worldN[1] * LIGHT[1] + worldN[2] * LIGHT[2]);
+    var li = (0.66 + 0.42 * Math.max(0, worldN[0] * LIGHT[0] + worldN[1] * LIGHT[1] + worldN[2] * LIGHT[2])) * (this.lightMul || 1);
     list.push({
       sp: sp, depth: depth / n, col: col, li: li,
       alpha: alpha === undefined ? 1 : alpha, outline: !!outline,
@@ -233,8 +241,9 @@
     }
   };
 
-  Renderer.prototype.topColor = function (h, gx, gz, wet) {
+  Renderer.prototype.topColor = function (h, gx, gz, wet, snow) {
     var r = hash2(gx, gz);
+    if (snow && !wet && h > 2.1 && r > 0.18) return '#eef4fb';
     if (wet) return '#e4cf9a';
     if (h < 1.9) return '#ecd9a0';                       // sand at the shore
     if (h > 9.6) return '#f5f7fa';                       // snow peaks
@@ -253,7 +262,7 @@
         var h = world.heights[id];
         var x0 = gx * CELL, z0 = gz * CELL, x1 = x0 + CELL, z1 = z0 + CELL;
         var wet = world.water[id] > 0;
-        var top = this.topColor(h, gx, gz, wet);
+        var top = this.topColor(h, gx, gz, wet, world.snowT > 0);
         this.pushFace(list, [[x0, h, z0], [x1, h, z0], [x1, h, z1], [x0, h, z1]], [0, 1, 0], top, 1, true);
         // sides where neighbour is lower (or world edge -> down to 0)
         var dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
@@ -325,23 +334,54 @@
 
   Renderer.prototype.draw = function (world, dt) {
     this.t += dt;
+    // camera follows the (possibly grown) world centre; weather drives light/sky
+    this.target.x = world.SIZE / 2;
+    this.target.z = world.SIZE / 2;
+    this.target.y = 4;
+    this.shakeAmpW = (world.shakeT > 0) ? world.shakeAmp : 0;
+    this.lightMul = world.isNight ? 0.55 : (world.stormT > 0 ? 0.8 : (world.rainT > 0 ? 0.88 : 1));
     this.calcCamera();
     var ctx = this.ctx;
-    // sky
+    // sky (depends on time of day + weather)
+    var skyCols = world.isNight ? ['#0b0a1a', '#241d4d', '#3a3168']
+                : world.stormT > 0 ? ['#54657c', '#7d8fa8', '#a8b8c8']
+                : world.rainT > 0 ? ['#7fa8c9', '#a8c8e4', '#cfe4f4']
+                : [SKY_TOP, '#a8dcff', SKY_BOT];
     var grad = ctx.createLinearGradient(0, 0, 0, this.vh);
-    grad.addColorStop(0, SKY_TOP);
-    grad.addColorStop(0.55, '#a8dcff');
-    grad.addColorStop(1, SKY_BOT);
+    grad.addColorStop(0, skyCols[0]);
+    grad.addColorStop(0.55, skyCols[1]);
+    grad.addColorStop(1, skyCols[2]);
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, this.vw, this.vh);
-    // sun disc (screen-space, top right)
     var sunX = this.vw - 90, sunY = 78;
-    var sg = ctx.createRadialGradient(sunX, sunY, 4, sunX, sunY, 60);
-    sg.addColorStop(0, 'rgba(255,240,170,0.95)');
-    sg.addColorStop(0.35, 'rgba(255,225,120,0.55)');
-    sg.addColorStop(1, 'rgba(255,225,120,0)');
-    ctx.fillStyle = sg;
-    ctx.beginPath(); ctx.arc(sunX, sunY, 60, 0, Math.PI * 2); ctx.fill();
+    if (world.isNight) {
+      // stars + moon
+      for (var sti = 0; sti < 90; sti++) {
+        var sa2 = 0.35 + 0.4 * (0.5 + 0.5 * Math.sin(this.t * 1.7 + sti * 1.9));
+        ctx.fillStyle = 'rgba(240,240,255,' + sa2.toFixed(3) + ')';
+        ctx.beginPath();
+        ctx.arc(hash2(sti, 3) * this.vw, hash2(sti, 7) * this.vh * 0.62, 0.8 + hash2(sti, 5) * 1.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      var mg = ctx.createRadialGradient(sunX, sunY, 4, sunX, sunY, 70);
+      mg.addColorStop(0, 'rgba(230,235,255,0.5)');
+      mg.addColorStop(1, 'rgba(230,235,255,0)');
+      ctx.fillStyle = mg;
+      ctx.beginPath(); ctx.arc(sunX, sunY, 70, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#eef0e4';
+      ctx.beginPath(); ctx.arc(sunX, sunY, 26, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = 'rgba(190,195,180,0.7)';
+      ctx.beginPath(); ctx.arc(sunX - 8, sunY - 5, 6, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(sunX + 9, sunY + 8, 4.5, 0, Math.PI * 2); ctx.fill();
+    } else {
+      var dimA = world.stormT > 0 ? 0.45 : 1;
+      var sg = ctx.createRadialGradient(sunX, sunY, 4, sunX, sunY, 60);
+      sg.addColorStop(0, 'rgba(255,240,170,' + (0.95 * dimA) + ')');
+      sg.addColorStop(0.35, 'rgba(255,225,120,' + (0.55 * dimA) + ')');
+      sg.addColorStop(1, 'rgba(255,225,120,0)');
+      ctx.fillStyle = sg;
+      ctx.beginPath(); ctx.arc(sunX, sunY, 60, 0, Math.PI * 2); ctx.fill();
+    }
 
     var faces = [];
     this.drawTerrain(faces, world);
@@ -357,8 +397,9 @@
       var fc = faces[f];
       var li = fc.li;
       var col = [fc.col[0] * li, fc.col[1] * li, fc.col[2] * li];
-      // gentle distance haze toward the horizon colour
-      var hz = Math.max(0, Math.min(1, (fc.depth - 85) / 160)) * 0.22;
+      // gentle distance haze toward the horizon colour (thick in fog)
+      var foggy = world.fogT > 0;
+      var hz = Math.max(0, Math.min(1, (fc.depth - (foggy ? 35 : 85)) / 160)) * (foggy ? 0.62 : 0.22);
       if (hz > 0) {
         col = [col[0] + (200 - col[0]) * hz, col[1] + (235 - col[1]) * hz, col[2] + (255 - col[2]) * hz];
       }
@@ -371,6 +412,30 @@
       if (fc.outline) {
         ctx.strokeStyle = 'rgba(30,25,20,0.13)';
         ctx.lineWidth = 1;
+        ctx.stroke();
+      }
+    }
+
+    // fog veil + lightning flash (screen-space, after faces)
+    if (world.fogT > 0) {
+      ctx.fillStyle = 'rgba(226,238,248,0.16)';
+      ctx.fillRect(0, 0, this.vw, this.vh);
+    }
+    if (world.lightning > 0.02) {
+      ctx.fillStyle = 'rgba(245,248,255,' + (world.lightning * 0.34).toFixed(3) + ')';
+      ctx.fillRect(0, 0, this.vw, this.vh);
+      if (world.lightning > 0.45) {
+        var boltSeed = Math.floor(this.t * 2.5);
+        var bx = hash2(boltSeed, 13) * this.vw * 0.8 + this.vw * 0.1;
+        ctx.strokeStyle = 'rgba(255,255,230,0.9)';
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.moveTo(bx, -5);
+        var by = 0;
+        for (var bi = 0; bi < 6; bi++) {
+          by += this.vh * 0.09;
+          ctx.lineTo(bx + (hash2(boltSeed * 7 + bi, bi) - 0.5) * 46, by);
+        }
         ctx.stroke();
       }
     }
@@ -406,6 +471,37 @@
     }
 
     this.drawParticles(world);
+    this.drawPrecipitation(world);
+  };
+
+  Renderer.prototype.drawPrecipitation = function (world) {
+    var ctx = this.ctx, i;
+    if (world.rainT > 0 || world.stormT > 0) {
+      var stormy = world.stormT > 0;
+      var count = stormy ? 170 : 110;
+      ctx.strokeStyle = stormy ? 'rgba(190,225,255,0.75)' : 'rgba(190,225,255,0.5)';
+      ctx.lineWidth = stormy ? 1.4 : 1;
+      ctx.beginPath();
+      for (i = 0; i < count; i++) {
+        var sp = 620 + hash2(i * 1.7, 11) * 320;
+        var x = (hash2(i * 1.3, 17) * (this.vw + 120) + this.t * 80) % (this.vw + 120) - 60;
+        var y = (hash2(i * 2.3, 5) * this.vh + this.t * sp) % (this.vh + 40) - 20;
+        ctx.moveTo(x, y);
+        ctx.lineTo(x - 3, y + 14);
+      }
+      ctx.stroke();
+    }
+    if (world.snowT > 0) {
+      ctx.fillStyle = 'rgba(255,255,255,0.9)';
+      for (i = 0; i < 130; i++) {
+        var sx3 = (hash2(i * 3.1, 19) * this.vw + this.t * 24 + Math.sin(this.t * 1.4 + i) * 9) % this.vw;
+        if (sx3 < 0) sx3 += this.vw;
+        var sy3 = (hash2(i * 2.7, 23) * this.vh + this.t * (52 + hash2(i, 29) * 48)) % (this.vh + 16);
+        ctx.beginPath();
+        ctx.arc(sx3, sy3, 1.3 + hash2(i, 31) * 1.8, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
   };
 
   Renderer.prototype.drawParticles = function (world) {
@@ -431,6 +527,19 @@
         if (Math.random() < 0.05) {
           ctx.fillStyle = 'rgba(255,150,60,' + lifeF.toFixed(3) + ')';
           ctx.beginPath(); ctx.arc(pr.x + (Math.random() - 0.5) * 8, pr.y + (Math.random() - 0.5) * 8, 1.6, 0, Math.PI * 2); ctx.fill();
+        }
+      } else if (p.type === 'dust') {
+        ctx.globalCompositeOperation = 'source-over';
+        var dr2 = (0.7 + (1 - lifeF) * 2.2) * pr.scale;
+        ctx.fillStyle = 'rgba(195,165,115,' + (lifeF * 0.5).toFixed(3) + ')';
+        ctx.beginPath(); ctx.arc(pr.x, pr.y, dr2, 0, Math.PI * 2); ctx.fill();
+      } else if (p.type === 'wind') {
+        ctx.globalCompositeOperation = 'source-over';
+        var tail = this.project(p.x - p.vx * 0.07, p.y - p.vy * 0.07, p.z - p.vz * 0.07);
+        if (tail) {
+          ctx.strokeStyle = 'rgba(255,255,255,' + (lifeF * 0.65).toFixed(3) + ')';
+          ctx.lineWidth = 1.6;
+          ctx.beginPath(); ctx.moveTo(tail.x, tail.y); ctx.lineTo(pr.x, pr.y); ctx.stroke();
         }
       } else if (p.type === 'spark') {
         ctx.globalCompositeOperation = 'lighter';

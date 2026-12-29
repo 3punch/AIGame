@@ -1,19 +1,24 @@
 /* ===========================================================================
  * world.js  —  The living 3D simulation (Roblox-style blocky world):
- *   - seeded heightmap terrain (hills, cliffs, a pond basin, a highest peak)
+ *   - seeded heightmap terrain (hills, cliffs, a pond basin, a highest
+ *     peak) on a grid that can GROW when the player asks for a bigger map
  *   - grid-cell fire & water ON the terrain (fire spreads cell-to-cell,
  *     water flows downhill into basins; where they meet -> steam clash)
- *   - entities in continuous 3D (x,z + height) with instincts: wander,
- *     hunt catching prey, fleeing, swimming to water, and flying beings
- *     that carry earth settling on the highest peak
- * Terrain is deterministic from a seed so a world can be shared & rebuilt.
+ *   - entities in continuous 3D with instincts: wander, hunt catching
+ *     prey, fleeing, swimming to water; flying earth beings settle on
+ *     the highest peak; typing a lake digs a pond right there
+ *   - ENVIRONMENT COMMANDS spoken like any word: earthquake (زلزله),
+ *     rain (باران), snow (برف), storm (طوفان), wind (باد), fog (مه),
+ *     flood (سیل), night/day (شب/روز), bigger map (نقشه بزرگ)
+ * Terrain starts deterministic from a seed; earthquakes/ponds/expansion
+ * are saved explicitly so shared worlds rebuild exactly.
  * ========================================================================= */
 (function (global) {
   'use strict';
 
-  var GW = 36, GZ = 36;             // terrain cells
+  var DEFAULT_CELLS = 48;
+  var MAX_CELLS = 96;
   var CELL = 2;                     // world units per cell
-  var SIZE = GW * CELL;             // 72 x 72 world
   var FIRE_MAX = 200;               // ticks a fire cell lives (~3.3s at 60fps)
 
   function mulberry32(a) {
@@ -26,42 +31,69 @@
   }
   function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
 
-  function World(seed) {
-    this.GW = GW; this.GZ = GZ; this.CELL = CELL; this.SIZE = SIZE;
+  // Bilinear sample of a height array (gw x gz) at world coords (x,z).
+  function sampleArr(arr, gw, gz, x, z) {
+    var fx = clamp(x / CELL - 0.5, 0, gw - 1.001);
+    var fz = clamp(z / CELL - 0.5, 0, gz - 1.001);
+    var x0 = Math.floor(fx), z0 = Math.floor(fz);
+    var x1 = Math.min(x0 + 1, gw - 1), z1 = Math.min(z0 + 1, gz - 1);
+    var tx = fx - x0, tz = fz - z0;
+    var h00 = arr[z0 * gw + x0], h10 = arr[z0 * gw + x1];
+    var h01 = arr[z1 * gw + x0], h11 = arr[z1 * gw + x1];
+    return (h00 * (1 - tx) + h10 * tx) * (1 - tz) + (h01 * (1 - tx) + h11 * tx) * tz;
+  }
+
+  function World(seed, cells) {
+    this.GW = cells || DEFAULT_CELLS;
+    this.GZ = this.GW;
+    this.CELL = CELL;
+    this.SIZE = this.GW * CELL;
     this.seed = (seed >>> 0) || ((Math.random() * 0xffffffff) >>> 0);
-    this.heights = new Float32Array(GW * GZ);
-    this.fire = new Uint8Array(GW * GZ);       // remaining life
-    this.water = new Uint8Array(GW * GZ);      // amount 0..4
+    var n = this.GW * this.GZ;
+    this.heights = new Float32Array(n);
+    this.fire = new Uint8Array(n);
+    this.water = new Uint8Array(n);
     this.entities = [];
     this.particles = [];
     this.idCounter = 1;
     this.spawnHistory = [];
     this.time = 0;
-    this.peak = { x: SIZE / 2, z: SIZE / 2, h: 0 };
+    this.peak = { x: this.SIZE / 2, z: this.SIZE / 2, h: 0 };
+    this.basin = { x: this.SIZE / 2, z: this.SIZE / 2 };
     this.lowCells = [];
+    // weather / environment state
+    this.rainT = 0; this.snowT = 0; this.stormT = 0; this.fogT = 0;
+    this.windT = 0; this.windAngle = 0.8; this.windStrength = 0;
+    this.shakeT = 0; this.shakeAmp = 0;
+    this.isNight = false;
+    this.lightning = 0; this.stormCd = 2; this.rainAcc = 0;
     this.generateTerrain();
   }
 
-  World.prototype.idx = function (gx, gz) { return gz * GW + gx; };
+  World.prototype.idx = function (gx, gz) { return gz * this.GW + gx; };
   World.prototype.cellOf = function (x, z) {
     return {
-      gx: clamp(Math.floor(x / CELL), 0, GW - 1),
-      gz: clamp(Math.floor(z / CELL), 0, GZ - 1)
+      gx: clamp(Math.floor(x / CELL), 0, this.GW - 1),
+      gz: clamp(Math.floor(z / CELL), 0, this.GZ - 1)
     };
   };
   World.prototype.cellCenter = function (gx, gz) {
     return { x: (gx + 0.5) * CELL, z: (gz + 0.5) * CELL };
   };
+  World.prototype.heightAt = function (x, z) {
+    return sampleArr(this.heights, this.GW, this.GZ, x, z);
+  };
+  World.prototype.surfaceAt = function (x) { return this.heightAt(x, this.SIZE / 2); };
 
   World.prototype.generateTerrain = function () {
     var rng = mulberry32(this.seed);
+    var GW = this.GW, GZ = this.GZ, SIZE = this.SIZE;
     this.fire.fill(0); this.water.fill(0);
     this.entities.length = 0; this.particles.length = 0; this.spawnHistory.length = 0;
 
-    // coarse value-noise control grid, bilinearly sampled
-    var ctrl = [], NC = 6, i, j;
+    var ctrl = [], NC = 6, i;
     for (i = 0; i < NC * NC; i++) ctrl[i] = rng();
-    function noiseAt(u, v) {             // u,v in 0..1
+    function noiseAt(u, v) {
       var f0 = u * (NC - 1), f1 = v * (NC - 1);
       var a = Math.floor(f0), b = Math.floor(f1);
       var a1 = Math.min(a + 1, NC - 1), b1 = Math.min(b + 1, NC - 1);
@@ -71,14 +103,12 @@
       return (v00 * (1 - tu) + v10 * tu) * (1 - tv) + (v01 * (1 - tu) + v11 * tu) * tv;
     }
 
-    // cliff bumps + one pond basin
     var bumps = [];
     for (i = 0; i < 3; i++) {
       bumps.push({ x: 10 + rng() * (SIZE - 20), z: 10 + rng() * (SIZE - 20), r: 7 + rng() * 5, amp: 3.2 + rng() * 2.6 });
     }
     var basin = { x: 10 + rng() * (SIZE - 20), z: 10 + rng() * (SIZE - 20), r: 9 };
 
-    var peakH = -1, peakI = 0;
     for (var gz = 0; gz < GZ; gz++) {
       for (var gx = 0; gx < GW; gx++) {
         var c = this.cellCenter(gx, gz);
@@ -90,19 +120,23 @@
         }
         var db = Math.hypot(c.x - basin.x, c.z - basin.z);
         if (db < basin.r) { var fb = 1 - db / basin.r; h -= 2.0 * fb * fb; }
-        h = clamp(h, 0.9, 11.5);
-        var id = this.idx(gx, gz);
-        this.heights[id] = h;
-        if (h > peakH) { peakH = h; peakI = id; }
+        this.heights[this.idx(gx, gz)] = clamp(h, 0.9, 11.5);
       }
+    }
+    this.basin = { x: (Math.floor(basin.x / CELL) + 0.5) * CELL, z: (Math.floor(basin.z / CELL) + 0.5) * CELL };
+    this.recomputePeaks();
+  };
+
+  World.prototype.recomputePeaks = function () {
+    var GW = this.GW, i;
+    var peakH = -1, peakI = 0;
+    var sorted = [];
+    for (i = 0; i < this.heights.length; i++) {
+      sorted.push(i);
+      if (this.heights[i] > peakH) { peakH = this.heights[i]; peakI = i; }
     }
     var pc = this.cellCenter(peakI % GW, Math.floor(peakI / GW));
     this.peak = { x: pc.x, z: pc.z, h: peakH };
-    this.basin = { x: (Math.floor(basin.x / CELL) + 0.5) * CELL, z: (Math.floor(basin.z / CELL) + 0.5) * CELL };
-
-    // the 14 lowest cells (spawn spots for swimmers)
-    var sorted = [];
-    for (i = 0; i < GW * GZ; i++) sorted.push(i);
     var self = this;
     sorted.sort(function (a, b) { return self.heights[a] - self.heights[b]; });
     this.lowCells = sorted.slice(0, 14).map(function (id) {
@@ -111,27 +145,232 @@
     });
   };
 
-  World.prototype.heightAt = function (x, z) {
-    var fx = clamp(x / CELL - 0.5, 0, GW - 1.001);
-    var fz = clamp(z / CELL - 0.5, 0, GZ - 1.001);
-    var x0 = Math.floor(fx), z0 = Math.floor(fz);
-    var x1 = Math.min(x0 + 1, GW - 1), z1 = Math.min(z0 + 1, GZ - 1);
-    var tx = fx - x0, tz = fz - z0;
-    var h00 = this.heights[this.idx(x0, z0)], h10 = this.heights[this.idx(x1, z0)];
-    var h01 = this.heights[this.idx(x0, z1)], h11 = this.heights[this.idx(x1, z1)];
-    return (h00 * (1 - tx) + h10 * tx) * (1 - tz) + (h01 * (1 - tx) + h11 * tx) * tz;
+  // ---- environment commands ---------------------------------------------------
+  World.prototype.clearWeather = function () {
+    this.rainT = 0; this.snowT = 0; this.stormT = 0; this.fogT = 0; this.windT = 0;
   };
-  // legacy-ish helper
-  World.prototype.surfaceAt = function (x) { return this.heightAt(x, SIZE / 2); };
+  World.prototype.startRain = function (dur) {
+    this.rainT = Math.max(this.rainT, dur);
+    this.flashAt(this.SIZE / 2, 14, this.SIZE / 2, 4);
+  };
+  World.prototype.startSnow = function (dur) {
+    this.snowT = Math.max(this.snowT, dur);
+    this.flashAt(this.SIZE / 2, 14, this.SIZE / 2, 4);
+  };
+  World.prototype.startFog = function (dur) {
+    this.fogT = Math.max(this.fogT, dur);
+  };
+  World.prototype.startWind = function (dur, strength) {
+    this.windT = Math.max(this.windT, dur);
+    this.windAngle = Math.random() * Math.PI * 2;
+    this.windStrength = strength || 2.6;
+  };
+  World.prototype.startStorm = function (dur) {
+    this.stormT = Math.max(this.stormT, dur);
+    this.rainT = Math.max(this.rainT, dur);
+    this.startWind(dur, 5.2);
+    this.stormCd = Math.min(this.stormCd, 0.8);
+  };
+  World.prototype.weatherLabel = function () {
+    var parts = [];
+    if (this.stormT > 0) parts.push('stormy');
+    else if (this.rainT > 0) parts.push('raining');
+    if (this.snowT > 0) parts.push('snowing');
+    if (this.windT > 0 && this.stormT <= 0) parts.push('windy');
+    if (this.fogT > 0) parts.push('foggy');
+    if (this.isNight) parts.push('night');
+    return parts.length ? ' · ' + parts.join(' · ') : '';
+  };
+
+  World.prototype.earthquake = function (power) {
+    power = power || 1;
+    this.shakeT = 1.8;
+    this.shakeAmp = 2.3 * power;
+    var epis = [], i;
+    for (i = 0; i < 3; i++) {
+      epis.push({ x: 8 + Math.random() * (this.SIZE - 16), z: 8 + Math.random() * (this.SIZE - 16),
+                  r: 12 + Math.random() * 16, amp: (Math.random() - 0.5) * 2.6 * power });
+    }
+    for (var gz = 0; gz < this.GZ; gz++) {
+      for (var gx = 0; gx < this.GW; gx++) {
+        var c = this.cellCenter(gx, gz);
+        var dh = 0;
+        for (i = 0; i < epis.length; i++) {
+          var ep = epis[i];
+          var d = Math.hypot(c.x - ep.x, c.z - ep.z);
+          if (d < ep.r) { var f = 1 - d / ep.r; dh += ep.amp * f * f; }
+        }
+        var id = this.idx(gx, gz);
+        this.heights[id] = clamp(this.heights[id] + dh, 0.6, 13);
+      }
+    }
+    this.recomputePeaks();
+    for (i = 0; i < 44; i++) {
+      var px = 3 + Math.random() * (this.SIZE - 6), pz = 3 + Math.random() * (this.SIZE - 6);
+      this.particles.push({ x: px, y: this.heightAt(px, pz) + 1 + Math.random() * 2, z: pz,
+                            vx: (Math.random() - 0.5) * 2, vy: 1 + Math.random() * 1.6, vz: (Math.random() - 0.5) * 2,
+                            life: 42, max: 42, type: 'dust', r: 1 + Math.random() });
+    }
+    for (i = 0; i < this.entities.length; i++) {
+      var e = this.entities[i];
+      if (e.locomotion === 'grounded' || e.locomotion === 'flying') e.heading += (Math.random() - 0.5) * 1.6;
+    }
+    this.flashAt(epis[0].x, this.heightAt(epis[0].x, epis[0].z) + 2, epis[0].z, 5);
+  };
+
+  // Dig a pond bowl at (x,z) and fill it with water.
+  World.prototype.makePond = function (x, z, rCells, fill) {
+    var R = rCells * CELL;
+    var minH = Infinity, gx, gz, id;
+    var gx0 = clamp(Math.floor((x - R) / CELL), 0, this.GW - 1), gx1 = clamp(Math.floor((x + R) / CELL), 0, this.GW - 1);
+    var gz0 = clamp(Math.floor((z - R) / CELL), 0, this.GZ - 1), gz1 = clamp(Math.floor((z + R) / CELL), 0, this.GZ - 1);
+    for (gz = gz0; gz <= gz1; gz++) for (gx = gx0; gx <= gx1; gx++) {
+      var c = this.cellCenter(gx, gz);
+      if (Math.hypot(c.x - x, c.z - z) < R) minH = Math.min(minH, this.heights[this.idx(gx, gz)]);
+    }
+    if (!isFinite(minH)) minH = 3;
+    var targetH = Math.max(0.8, minH - 1.5);
+    for (gz = gz0; gz <= gz1; gz++) for (gx = gx0; gx <= gx1; gx++) {
+      var c2 = this.cellCenter(gx, gz);
+      var d = Math.hypot(c2.x - x, c2.z - z);
+      if (d >= R) continue;
+      var f = 1 - d / R;
+      var w = f * f * (3 - 2 * f);
+      id = this.idx(gx, gz);
+      this.heights[id] = this.heights[id] * (1 - w) + targetH * w;
+      if (d < R * 0.72) this.water[id] = Math.max(this.water[id], fill);
+      else this.water[id] = Math.max(this.water[id], Math.max(1, fill - 1));
+    }
+    this.recomputePeaks();
+    this.flashAt(x, this.heightAt(x, z) + 2, z, 4);
+    for (var i = 0; i < 10; i++) {
+      this.particles.push({ x: x + (Math.random() - 0.5) * R, y: this.heightAt(x, z) + 1.5, z: z + (Math.random() - 0.5) * R,
+                            vx: 0, vy: 2 + Math.random() * 2, vz: 0, life: 26, max: 26, type: 'steam', r: 0.9 });
+    }
+  };
+
+  World.prototype.flood = function () {
+    this.makePond(this.basin.x, this.basin.z, 6, 4);
+    for (var i = 0; i < this.lowCells.length; i++) {
+      var c = this.cellOf(this.lowCells[i].x, this.lowCells[i].z);
+      var id = this.idx(c.gx, c.gz);
+      this.water[id] = Math.min(4, this.water[id] + 2);
+    }
+    this.startRain(10);
+  };
+
+  // Grow the world grid, resampling terrain & scaling everything up.
+  World.prototype.expandMap = function () {
+    if (this.GW >= MAX_CELLS) return false;
+    var oldGW = this.GW, oldGZ = this.GZ, oldSize = this.SIZE;
+    var oldH = this.heights, oldFire = this.fire, oldWater = this.water;
+    var newGW = Math.min(MAX_CELLS, oldGW + 16);
+    var newSize = newGW * CELL;
+    var ratio = newSize / oldSize;
+    var nH = new Float32Array(newGW * newGW);
+    var nF = new Uint8Array(newGW * newGW);
+    var nW = new Uint8Array(newGW * newGW);
+    for (var gz = 0; gz < newGW; gz++) {
+      for (var gx = 0; gx < newGW; gx++) {
+        var wx = (gx + 0.5) * CELL, wz = (gz + 0.5) * CELL;
+        var oh = sampleArr(oldH, oldGW, oldGZ, wx / ratio, wz / ratio);
+        var detail = Math.sin(wx * 0.33 + (this.seed % 7)) * Math.cos(wz * 0.29) * 0.3 + Math.sin((wx + wz) * 0.11) * 0.35;
+        var ni = gz * newGW + gx;
+        nH[ni] = clamp(oh + detail, 0.7, 12.5);
+        var ogx = clamp(Math.floor((wx / ratio) / CELL), 0, oldGW - 1);
+        var ogz = clamp(Math.floor((wz / ratio) / CELL), 0, oldGZ - 1);
+        var oi = ogz * oldGW + ogx;
+        nF[ni] = oldFire[oi]; nW[ni] = oldWater[oi];
+      }
+    }
+    this.GW = newGW; this.GZ = newGW; this.SIZE = newSize;
+    this.heights = nH; this.fire = nF; this.water = nW;
+    this.basin = { x: this.basin.x * ratio, z: this.basin.z * ratio };
+    for (var i = 0; i < this.entities.length; i++) {
+      var e = this.entities[i];
+      e.x *= ratio; e.z *= ratio; e.targetX *= ratio; e.targetZ *= ratio;
+    }
+    this.particles.length = 0;
+    this.spawnHistory.length = 0;
+    this.recomputePeaks();
+    return true;
+  };
+
+  World.prototype.tryEnvCommand = function (text) {
+    var norm = text.toLowerCase().replace(/‌/g, ' ').replace(/\s+/g, ' ').trim();
+    var tokens = norm.split(' ').filter(Boolean);
+    function hasTok() {
+      for (var i = 0; i < arguments.length; i++) if (tokens.indexOf(arguments[i]) >= 0) return true;
+      return false;
+    }
+    function hasPhrase(ph) { return norm.indexOf(ph) >= 0; }
+    var intens = ['شدید', 'قوی', 'سنگین', 'heavy', 'strong', 'severe', 'big', 'بزرگ'];
+    var strong = false;
+    for (var ti = 0; ti < tokens.length; ti++) if (intens.indexOf(tokens[ti]) >= 0) strong = true;
+    function weatherOnly() {
+      if (tokens.length === 1) return true;
+      if (tokens.length === 2) return intens.indexOf(tokens[0]) >= 0 || intens.indexOf(tokens[1]) >= 0;
+      return false;
+    }
+
+    if (hasTok('زلزله', 'earthquake', 'tremor') || hasPhrase('زمین لرزه') || hasPhrase('زمینلرزه')) {
+      this.earthquake(strong ? 1.7 : 1);
+      return { env: 'earthquake', msg: strong ? 'A mighty earthquake shakes the world!' : 'Earthquake! The ground trembles!' };
+    }
+    if (hasPhrase('نقشه بزرگ') || hasPhrase('مپ بزرگ') || hasPhrase('دنیا بزرگ') || hasPhrase('نقشه را بزرگ') ||
+        hasPhrase('بزرگ کن') || hasPhrase('bigger map') || hasPhrase('enlarge') || hasPhrase('expand') ||
+        (tokens.length === 1 && (tokens[0] === 'بزرگ' || tokens[0] === 'بزرگتر' || tokens[0] === 'big' || tokens[0] === 'bigger'))) {
+      var grew = this.expandMap();
+      return { env: 'expand', msg: grew ? 'The world grew bigger!' : 'This world is already huge!' };
+    }
+    if ((hasTok('شب', 'night')) && tokens.length <= 2) {
+      this.isNight = true;
+      return { env: 'night', msg: 'Night falls over the world...' };
+    }
+    if ((hasTok('روز', 'day', 'آفتابی', 'sunny')) && tokens.length <= 2) {
+      this.isNight = false;
+      this.clearWeather();
+      this.lightning = 0;
+      return { env: 'day', msg: 'The sun shines again!' };
+    }
+    if ((hasTok('طوفان', 'storm', 'رعد') || hasPhrase('رعد و برق')) && weatherOnly()) {
+      this.startStorm(strong ? 45 : 25);
+      return { env: 'storm', msg: 'A storm rolls in — thunder!' };
+    }
+    if ((hasTok('سیل', 'flood')) && tokens.length <= 2) {
+      this.flood();
+      return { env: 'flood', msg: 'Flood! The low ground disappears underwater!' };
+    }
+    if ((hasTok('برف', 'snow')) && weatherOnly()) {
+      this.startSnow(strong ? 40 : 22);
+      return { env: 'snow', msg: 'Snow begins to fall...' };
+    }
+    if ((hasTok('باران', 'بارون', 'rain', 'تگرگ', 'hail')) && weatherOnly()) {
+      this.startRain(strong ? 35 : 18);
+      return { env: 'rain', msg: 'Rain pours over the world!' };
+    }
+    if ((hasTok('باد', 'wind', 'breeze')) && weatherOnly()) {
+      this.startWind(strong ? 20 : 12);
+      return { env: 'wind', msg: 'A wind sweeps across the land!' };
+    }
+    if ((hasTok('مه', 'fog')) && weatherOnly()) {
+      this.startFog(20);
+      return { env: 'fog', msg: 'Fog creeps over everything...' };
+    }
+    return null;
+  };
 
   // ---- spawning -------------------------------------------------------------
   World.prototype.spawnWord = function (text) {
     if (!text) return null;
+    var env = this.tryEnvCommand(text);
+    if (env) return env;
+
     var words = text.trim().toLowerCase().split(/\s+/).filter(Boolean);
     if (words.length === 0) return null;
     var t = global.Vocab.get(words[0]);
     if (!t) return null;
-    var record = { entities: [], changes: [] };
+    var record = { entities: [], changes: [], heightsBackup: null };
 
     if (words.length >= 2) {
       var fused = global.Vocab.merge(global.Vocab.get(words[0]), global.Vocab.get(words[1]));
@@ -144,13 +383,23 @@
 
     if (t.material) {
       var isWater = t.elements[0] === 'water';
-      var px = 6 + Math.random() * (SIZE - 12), pz = 6 + Math.random() * (SIZE - 12);
-      if (isWater) { px = this.basin.x + (Math.random() - 0.5) * 6; pz = this.basin.z + (Math.random() - 0.5) * 6; }
-      var cc = this.cellOf(px, pz);
+      var pondR = { lake: 4, pond: 3, sea: 5, ocean: 6, river: 3 }[t.name];
+      if (isWater && pondR) {
+        // Typing a lake/sea digs a real pond right there and fills it.
+        record.heightsBackup = this.heights.slice();
+        var px = 8 + Math.random() * (this.SIZE - 16);
+        var pz = 8 + Math.random() * (this.SIZE - 16);
+        this.makePond(px, pz, pondR, t.name === 'sea' || t.name === 'ocean' ? 4 : 3);
+        this.spawnHistory.push(record);
+        return null;
+      }
+      var mx = 6 + Math.random() * (this.SIZE - 12), mz = 6 + Math.random() * (this.SIZE - 12);
+      if (isWater) { mx = this.basin.x + (Math.random() - 0.5) * 6; mz = this.basin.z + (Math.random() - 0.5) * 6; }
+      var cc = this.cellOf(mx, mz);
       for (var dz = -1; dz <= 1; dz++) {
         for (var dx = -1; dx <= 1; dx++) {
           var gx = cc.gx + dx, gz = cc.gz + dz;
-          if (gx < 0 || gx >= GW || gz < 0 || gz >= GZ) continue;
+          if (gx < 0 || gx >= this.GW || gz < 0 || gz >= this.GZ) continue;
           if (dx * dx + dz * dz > 2) continue;
           var id = this.idx(gx, gz);
           record.changes.push({ i: id, f: this.fire[id], w: this.water[id] });
@@ -159,7 +408,7 @@
         }
       }
       this.spawnHistory.push(record);
-      this.flashAt(px, this.heightAt(px, pz) + 1.5, pz, 3);
+      this.flashAt(mx, this.heightAt(mx, mz) + 1.5, mz, 3);
       return null;
     }
 
@@ -175,13 +424,15 @@
       var c = this.lowCells[Math.floor(Math.random() * this.lowCells.length)];
       return { x: c.x + (Math.random() - 0.5) * 3, z: c.z + (Math.random() - 0.5) * 3 };
     }
-    return { x: 5 + Math.random() * (SIZE - 10), z: 5 + Math.random() * (SIZE - 10) };
+    return { x: 5 + Math.random() * (this.SIZE - 10), z: 5 + Math.random() * (this.SIZE - 10) };
   };
 
   World.prototype.addEntity = function (t, x, z, record) {
     var y = this.heightAt(x, z);
     if (t.locomotion === 'flying') y += 7;
     if (t.locomotion === 'rising') y += 10;
+    var fireLife = Infinity;
+    if (t.elements.indexOf('fire') >= 0 && t.name !== 'volcano') fireLife = t.size > 1.1 ? 2400 : 900;
     var e = {
       id: this.idCounter++,
       name: t.name,
@@ -200,7 +451,7 @@
       settled: false,
       huntCd: 0,
       dead: false,
-      life: t.elements.indexOf('fire') >= 0 ? (t.size > 1.1 ? 2400 : 900) : Infinity
+      life: fireLife
     };
     this.entities.push(e);
     if (record) record.entities.push(e.id);
@@ -211,7 +462,6 @@
     this.particles.push({ x: x, y: y, z: z, vx: 0, vy: 0.4, vz: 0, life: 26, max: 26, type: 'flash', r: r || 2 });
   };
 
-  // Click (raycast-ish via screen projection happens in main) -> remove nearest being at a ground point.
   World.prototype.removeNear = function (x, z) {
     var best = null, bd = 1e9;
     for (var i = 0; i < this.entities.length; i++) {
@@ -235,7 +485,11 @@
     this.entities = this.entities.filter(function (e) { return ids.indexOf(e.id) < 0; });
     for (var i = 0; i < rec.changes.length; i++) {
       var ch = rec.changes[i];
-      this.fire[ch.i] = ch.f; this.water[ch.i] = ch.w;
+      if (ch.i < this.fire.length) { this.fire[ch.i] = ch.f; this.water[ch.i] = ch.w; }
+    }
+    if (rec.heightsBackup && rec.heightsBackup.length === this.heights.length) {
+      this.heights.set(rec.heightsBackup);
+      this.recomputePeaks();
     }
     return true;
   };
@@ -255,6 +509,7 @@
   World.prototype.tick = function (dt) {
     if (dt > 0.08) dt = 0.08;
     this.time += dt;
+    this.tickWeather(dt);
     this.updateWater();
     this.updateFire();
     this.updateEntities(dt);
@@ -264,8 +519,44 @@
     }
   };
 
+  World.prototype.tickWeather = function (dt) {
+    if (this.rainT > 0) {
+      this.rainT -= dt;
+      this.rainAcc += dt * (this.stormT > 0 ? 9 : 3.5);
+      while (this.rainAcc >= 1) {
+        this.rainAcc -= 1;
+        var id = (Math.random() * this.water.length) | 0;
+        if (this.water[id] < 4) this.water[id]++;
+      }
+    }
+    if (this.snowT > 0) this.snowT -= dt;
+    if (this.stormT > 0) {
+      this.stormT -= dt;
+      this.stormCd -= dt;
+      if (this.stormCd <= 0) {
+        this.lightning = 1;
+        this.stormCd = 2 + Math.random() * 4.5;
+        var lx = 6 + Math.random() * (this.SIZE - 12), lz = 6 + Math.random() * (this.SIZE - 12);
+        this.flashAt(lx, this.heightAt(lx, lz) + 15, lz, 5);
+      }
+    }
+    if (this.fogT > 0) this.fogT -= dt;
+    if (this.windT > 0) {
+      this.windT -= dt;
+      if (Math.random() < dt * 7) {
+        var wx2 = 4 + Math.random() * (this.SIZE - 8), wz2 = 4 + Math.random() * (this.SIZE - 8);
+        this.particles.push({ x: wx2, y: this.heightAt(wx2, wz2) + 0.8 + Math.random() * 3, z: wz2,
+                              vx: Math.sin(this.windAngle) * 11, vy: 0.4, vz: Math.cos(this.windAngle) * 11,
+                              life: 36, max: 36, type: 'wind', r: 1 });
+      }
+    }
+    if (this.shakeT > 0) this.shakeT -= dt;
+    if (this.lightning > 0) this.lightning = Math.max(0, this.lightning - dt * 1.6);
+  };
+
   World.prototype.updateWater = function () {
-    var i, gx, gz, id;
+    var GW = this.GW, GZ = this.GZ;
+    var gx, gz, id;
     for (var pass = 0; pass < 2; pass++) {
       for (gz = 0; gz < GZ; gz++) {
         for (gx = 0; gx < GW; gx++) {
@@ -290,15 +581,17 @@
   };
 
   World.prototype.updateFire = function () {
+    var GW = this.GW, GZ = this.GZ;
     var gx, gz, id;
     var spawned = [];
+    var windBias = this.windT > 0;
+    var wdx = Math.sin(this.windAngle), wdz = Math.cos(this.windAngle);
     for (gz = 0; gz < GZ; gz++) {
       for (gx = 0; gx < GW; gx++) {
         id = this.idx(gx, gz);
         if (this.fire[id] === 0) continue;
         this.fire[id]--;
         if (this.fire[id] <= 0) { this.fire[id] = 0; continue; }
-        // clash with water -> steam, fire dies
         var nb = [[1,0],[-1,0],[0,1],[0,-1]];
         var wet = false;
         for (var n = 0; n < 4; n++) {
@@ -315,10 +608,14 @@
           }
           continue;
         }
-        // spread to neighbours
         if (this.fire[id] > 25) {
           for (var n2 = 0; n2 < 4; n2++) {
-            if (Math.random() > 0.05) continue;
+            var prob = 0.05;
+            if (windBias) {
+              var ddx = nb[n2][0], ddz = nb[n2][1];
+              if ((ddx !== 0 && Math.sign(ddx) === Math.sign(wdx)) || (ddz !== 0 && Math.sign(ddz) === Math.sign(wdz))) prob = 0.14;
+            }
+            if (Math.random() > prob) continue;
             var mx = gx + nb[n2][0], mz = gz + nb[n2][1];
             if (mx < 0 || mx >= GW || mz < 0 || mz >= GZ) continue;
             var mi = this.idx(mx, mz);
@@ -356,11 +653,11 @@
     e.x += Math.sin(e.heading) * e.speed * dt;
     e.z += Math.cos(e.heading) * e.speed * dt;
     e.moving = e.speed > 0.45;
-    e.x = clamp(e.x, 2, SIZE - 2);
-    e.z = clamp(e.z, 2, SIZE - 2);
-    if (e.x <= 2.01 || e.x >= SIZE - 2.01 || e.z <= 2.01 || e.z >= SIZE - 2.01) {
-      e.targetX = SIZE / 2 + (Math.random() - 0.5) * 20;
-      e.targetZ = SIZE / 2 + (Math.random() - 0.5) * 20;
+    e.x = clamp(e.x, 2, this.SIZE - 2);
+    e.z = clamp(e.z, 2, this.SIZE - 2);
+    if (e.x <= 2.01 || e.x >= this.SIZE - 2.01 || e.z <= 2.01 || e.z >= this.SIZE - 2.01) {
+      e.targetX = this.SIZE / 2 + (Math.random() - 0.5) * 20;
+      e.targetZ = this.SIZE / 2 + (Math.random() - 0.5) * 20;
     }
     return dist;
   };
@@ -385,11 +682,10 @@
       var d = Math.hypot(o.x - e.x, o.z - e.z);
       if (d < bd) { bd = d; best = { x: o.x, z: o.z }; }
     }
-    // fire cells nearby
     var cc = this.cellOf(e.x, e.z);
     for (var gz = cc.gz - 3; gz <= cc.gz + 3; gz++) {
       for (var gx = cc.gx - 3; gx <= cc.gx + 3; gx++) {
-        if (gx < 0 || gx >= GW || gz < 0 || gz >= GZ) continue;
+        if (gx < 0 || gx >= this.GW || gz < 0 || gz >= this.GZ) continue;
         var id = this.idx(gx, gz);
         if (this.fire[id] > 0) {
           var c = this.cellCenter(gx, gz);
@@ -403,8 +699,8 @@
 
   World.prototype.nearestWaterCell = function (x, z, maxDist) {
     var best = null, bd = maxDist * maxDist;
-    for (var gz = 0; gz < GZ; gz++) {
-      for (var gx = 0; gx < GW; gx++) {
+    for (var gz = 0; gz < this.GZ; gz++) {
+      for (var gx = 0; gx < this.GW; gx++) {
         var id = this.idx(gx, gz);
         if (this.water[id] === 0) continue;
         var c = this.cellCenter(gx, gz);
@@ -416,13 +712,14 @@
   };
 
   World.prototype.pickWanderTarget = function (e) {
-    e.targetX = 5 + Math.random() * (SIZE - 10);
-    e.targetZ = 5 + Math.random() * (SIZE - 10);
+    e.targetX = 5 + Math.random() * (this.SIZE - 10);
+    e.targetZ = 5 + Math.random() * (this.SIZE - 10);
     e.idleT = 0;
   };
 
   // --- entity update -----------------------------------------------------------
   World.prototype.updateEntities = function (dt) {
+    var GW = this.GW, GZ = this.GZ;
     for (var k = 0; k < this.entities.length; k++) {
       var e = this.entities[k];
       if (e.dead) continue;
@@ -455,9 +752,16 @@
         e.y = groundY + Math.abs(Math.sin(e.gait * 1.6)) * 0.55;
       }
 
+      // wind drift (small beings get pushed more)
+      if (this.windT > 0 && e.locomotion !== 'static') {
+        var wf = e.locomotion === 'flying' ? 1.35 : (e.size < 0.7 ? 1.3 : 0.7);
+        e.x = clamp(e.x + Math.sin(this.windAngle) * this.windStrength * wf * dt, 2, this.SIZE - 2);
+        e.z = clamp(e.z + Math.cos(this.windAngle) * this.windStrength * wf * dt, 2, this.SIZE - 2);
+      }
+
       var eCell = this.cellOf(e.x, e.z);
 
-      // fire being deposits fire (aura trail)
+      // fire being deposits fire (aura trail); volcanoes erupt around their base
       if (hasFire && Math.random() < 0.3) {
         var fi = this.idx(eCell.gx, eCell.gz);
         if (this.water[fi] === 0) this.fire[fi] = FIRE_MAX;
@@ -498,7 +802,7 @@
         continue;
       }
 
-      // predation: a predator that reaches its prey catches it
+      // predation
       if (e.behavior === 'predator') {
         var catchR = 1.1 + e.size * 0.9 + 0.4;
         for (var pi = 0; pi < this.entities.length; pi++) {
@@ -509,13 +813,13 @@
           var vd = Math.abs((prey.y + 1) - (e.y + 1));
           if (hd < catchR && vd < 3.2) {
             prey.dead = true;
-            e.huntCd = 10;   // satiated
+            e.huntCd = 10;
             this.flashAt(prey.x, prey.y + 1.2, prey.z, prey.size * 1.6);
           }
         }
       }
 
-      // fire beings burn down (dt-scaled)
+      // fire beings burn down (dt-scaled); volcanoes are permanent
       if (hasFire) {
         e.life -= dt * 60;
         if (e.life <= 0) {
@@ -531,19 +835,16 @@
     var dist = 1e9;
 
     if (e.locomotion === 'flowing') {
-      var waterCell = this.nearestWaterCell(e.x, e.z, 36);
+      var waterCell = this.nearestWaterCell(e.x, e.z, 40);
       if (waterCell) {
         dist = this.steerTo(e, waterCell.x, waterCell.z, 4.6, dt);
         if (dist < 2.2) {
-          // reached the pond: swim (follow water depth of our cell)
           var cc = this.cellOf(e.x, e.z);
           var wid = this.idx(cc.gx, cc.gz);
           var amt = this.water[wid];
           var targetY = this.heightAt(e.x, e.z) + amt * 0.35 - 0.55;
           if (amt > 0) { e.y += (targetY - e.y) * Math.min(1, dt * 5); e.swim = true; }
           else e.y = groundY;
-          // lazy laps around the pond
-          if (dist < 1.2) e.targetWander = true;
           e.gait += e.speed * dt * 2.4;
           return;
         }
@@ -564,8 +865,8 @@
     } else if (e.behavior === 'flee') {
       var threat = this.nearestThreat(e);
       if (threat) {
-        var awayX = clamp(e.x + (e.x - threat.x) * 1.8, 3, SIZE - 3);
-        var awayZ = clamp(e.z + (e.z - threat.z) * 1.8, 3, SIZE - 3);
+        var awayX = clamp(e.x + (e.x - threat.x) * 1.8, 3, this.SIZE - 3);
+        var awayZ = clamp(e.z + (e.z - threat.z) * 1.8, 3, this.SIZE - 3);
         dist = this.steerTo(e, awayX, awayZ, 6.4, dt);
       } else dist = this.wander(e, dt, speedBase);
     } else {
@@ -606,7 +907,6 @@
         e.moving = false;
         var sy = this.heightAt(e.x, e.z);
         e.y += (sy - e.y) * Math.min(1, dt * 5);
-        e.heading += (Math.atan2(peak.x - e.x, peak.z - e.z) - e.heading) * 0; // keep facing
         return;
       }
       this.steerTo(e, peak.x, peak.z, 8, dt);
@@ -627,7 +927,7 @@
       } else if (e.behavior === 'flee') {
         var threat = this.nearestThreat(e);
         if (threat) {
-          dist = this.steerTo(e, clamp(e.x + (e.x - threat.x) * 1.6, 3, SIZE - 3), clamp(e.z + (e.z - threat.z) * 1.6, 3, SIZE - 3), 9.5, dt);
+          dist = this.steerTo(e, clamp(e.x + (e.x - threat.x) * 1.6, 3, this.SIZE - 3), clamp(e.z + (e.z - threat.z) * 1.6, 3, this.SIZE - 3), 9.5, dt);
         } else dist = this.wander(e, dt, 4.2);
         cruiseY = groundY + 8;
       } else {
@@ -648,30 +948,48 @@
       p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt;
       if (p.type === 'steam') p.vy += dt * 2.5;
       if (p.type === 'spark') p.vy -= dt * 9;
+      if (p.type === 'dust') p.vy *= (1 - dt * 1.5);
       if (p.type === 'flash') p.vy *= 0.9;
       if (p.life <= 0) ps.splice(i, 1);
     }
     if (ps.length > 500) ps.splice(0, ps.length - 500);
   };
 
-  // ---- serialization (v2) -------------------------------------------------------
+  // ---- serialization (v2, explicit heights so quakes/ponds/expansion persist) --
   World.prototype.serialize = function () {
     var fireCells = [], waterCells = [], i;
     for (i = 0; i < this.fire.length; i++) if (this.fire[i] > 0) fireCells.push(i, this.fire[i]);
     for (i = 0; i < this.water.length; i++) if (this.water[i] > 0) waterCells.push(i, this.water[i]);
+    var hgt = new Array(this.heights.length);
+    for (i = 0; i < this.heights.length; i++) hgt[i] = Math.round(this.heights[i] * 4);
     var ents = this.entities.map(function (e) {
       return { n: e.name, x: +e.x.toFixed(2), z: +e.z.toFixed(2), h: +e.heading.toFixed(2),
                e: e.elements, l: e.locomotion, f: e.flammable ? 1 : 0, b: e.behavior,
                s: e.size, g: e.glyph, c: e.color };
     });
-    return { v: 2, seed: this.seed, fire: fireCells, water: waterCells, ents: ents };
+    return { v: 2, seed: this.seed, gw: this.GW, gz: this.GZ, hgt: hgt,
+             basin: { x: Math.round(this.basin.x * 10) / 10, z: Math.round(this.basin.z * 10) / 10 },
+             fire: fireCells, water: waterCells, ents: ents };
   };
 
   World.prototype.load = function (data) {
     if (!data || data.v !== 2) return false;
+    var gw = clamp(data.gw || DEFAULT_CELLS, 8, MAX_CELLS);
+    var gz = clamp(data.gz || gw, 8, MAX_CELLS);
+    this.GW = gw; this.GZ = gz; this.SIZE = gw * CELL;
     this.seed = data.seed >>> 0;
+    var n = gw * gz;
+    this.heights = new Float32Array(n);
+    this.fire = new Uint8Array(n);
+    this.water = new Uint8Array(n);
     this.generateTerrain();
     var i;
+    if (data.hgt && data.hgt.length === n) {
+      for (i = 0; i < n; i++) this.heights[i] = data.hgt[i] / 4;
+      // basin/peak from saved heights may differ from seed generation
+      this.recomputePeaks();
+      if (data.basin) this.basin = data.basin;
+    }
     var fc = data.fire || [];
     for (i = 0; i + 1 < fc.length; i += 2) if (fc[i] >= 0 && fc[i] < this.fire.length) this.fire[fc[i]] = Math.min(255, fc[i + 1]);
     var wc = data.water || [];
@@ -681,7 +999,7 @@
     (data.ents || []).forEach(function (d) {
       var t = { name: d.n, elements: d.e, locomotion: d.l, flammable: !!d.f,
                 behavior: d.b, size: d.s, glyph: d.g, material: false, color: d.c };
-      var e = self.addEntity(t, clamp(d.x, 1, SIZE - 1), clamp(d.z, 1, SIZE - 1), null);
+      var e = self.addEntity(t, clamp(d.x, 1, self.SIZE - 1), clamp(d.z, 1, self.SIZE - 1), null);
       e.heading = d.h || 0;
     });
     this.spawnHistory.length = 0;
@@ -691,6 +1009,7 @@
 
   global.Game = global.Game || {};
   global.Game.World = World;
-  global.Game.GW = GW; global.Game.GZ = GZ; global.Game.CELL = CELL; global.Game.SIZE = SIZE;
+  global.Game.GW = DEFAULT_CELLS; global.Game.GZ = DEFAULT_CELLS;
+  global.Game.CELL = CELL; global.Game.SIZE = DEFAULT_CELLS * CELL;
   global.Game.FIRE_MAX = FIRE_MAX;
 })(window);
