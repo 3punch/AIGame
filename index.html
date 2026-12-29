@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>AIGame — a little god</title>
+<meta name="description" content="Type a word. It appears in a living world and keeps going on its own. Fully local, works offline.">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<canvas id="world" aria-label="The living world"></canvas>
+
+<!-- quiet wordmark, top-left. The world is the thing; this just names it. -->
+<header class="wordmark" aria-hidden="true">
+  <span class="wm-star">✦</span> AIGAME
+  <span class="wm-sub">a little god</span>
+</header>
+
+<!-- the four elements, bottom-left above the dock -->
+<aside id="legend" class="legend" aria-label="Element legend"></aside>
+
+<!-- toast -->
+<div id="toast" class="toast" role="status"></div>
+
+<!-- god-speech dock, bottom centre -->
+<div class="dock">
+  <div class="dock-line">
+    <label class="prompt" for="cmd">god&nbsp;›</label>
+    <input id="cmd" type="text" autocomplete="off" autocapitalize="none" spellcheck="false"
+           placeholder="speak a word…  wolf · fire · stone bird" autofocus>
+  </div>
+  <div class="dock-sub">
+    <span id="hint">the world is listening</span>
+    <span class="dock-actions">
+      <button id="btn-undo" type="button" title="Undo your last act of creation">undo</button>
+      <button id="btn-clear" type="button" title="Remove every being and all fire/water">clear</button>
+      <button id="btn-save" type="button" title="Save this world in this browser">save</button>
+      <button id="btn-share" type="button" title="Copy a link that opens this world as a friend's own copy">share</button>
+      <button id="btn-reset" type="button" title="Fresh blank world, new land">reset</button>
+      <button id="btn-help" type="button" title="How to play god">help</button>
+    </span>
+  </div>
+</div>
+
+<!-- help / how to be god -->
+<div id="help" class="help hidden" role="dialog" aria-modal="true" aria-labelledby="help-title">
+  <div class="help-card">
+    <button id="help-close" type="button" class="help-x" aria-label="Close help">✕</button>
+    <h1 id="help-title">✦ how to be god</h1>
+    <p>Type a word below and press <b>Enter</b>. The thing appears in the world
+       with traits from a bundled local vocabulary (near-misses resolve
+       fuzzily), then it lives by its instincts. Everything runs in your
+       browser — no network, no AI service, nothing to download.</p>
+    <ul>
+      <li><b>One word</b> — a creature or object. <i>wolf, tree, boulder, storm…</i></li>
+      <li><b>Two words fuse</b> into one being carrying traits from both:
+          <i>stone bird</i> becomes a flying boulder that settles on cliffs;
+          <i>fire wolf</i> hunts while burning; <i>water tree</i> is a teal,
+          flowing thing that douses flames.</li>
+      <li><b>fire &amp; water</b> poured alone become raw material: fire spreads
+          and burns, water flows downhill and floods the low ground.
+          Where they meet — steam, sparks, a little fight.</li>
+      <li><b>Click a being</b> to pluck it out of the world.
+          <b>undo</b> takes back your last word; <b>clear</b> empties the scene
+          but keeps this land; <b>reset</b> births a fresh world entirely.</li>
+      <li><b>save</b> keeps this world in your browser. <b>share</b> copies a
+          link encoding the whole world — a friend opens it as their own
+          copy to poke at. No accounts, no live co-play.</li>
+    </ul>
+    <p class="try">try: <i>fire</i> · <i>water</i> · <i>wolf</i> · <i>deer</i> · <i>tree</i> ·
+       <i>stone bird</i> · <i>fire tree</i> · <i>shark</i></p>
+  </div>
+</div>
+
+<script src="js/vocab.js"></script>
+<script src="js/world.js"></script>
+<script src="js/render.js"></script>
+<script src="js/share.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
