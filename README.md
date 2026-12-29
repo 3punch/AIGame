@@ -57,3 +57,25 @@ Or just open `index.html` from disk in a browser.
 | `js/render.js` | Software 3D renderer: perspective orbit camera, back-face culling, sun shading with distance haze, painter-sorted faces for terrain/water/fire cones/creatures/clouds, blob shadows, spawn-flash rings, steam/spark particles, sky gradient with sun. |
 | `js/share.js` | Save/load via localStorage and share-by-link (base64 world in the URL hash). |
 | `js/main.js` | Wiring: the command input, buttons, orbit/pinch camera, click-to-pluck picking (screen projection + terrain ray-march), toast, legend, and the requestAnimationFrame loop. No dependencies. |
+
+## Speaking to the environment
+
+Some words don't spawn a being — they change the world itself. They are
+checked *before* the creature vocabulary, in English or فارسی:
+
+| word | effect |
+| --- | --- |
+| `earthquake` / «زلزله» («زلزله قوی» = stronger) | the camera shakes and the terrain heaves — new hills and valleys |
+| `rain` / «باران» | rain falls and fills the low ground with water |
+| `snow` / «برف» | snow falls and frosts the high ground white |
+| `storm` / «طوفان» | heavy rain, strong wind, lightning flashes |
+| `wind` / «باد» | a wind pushes beings and spreads fire faster downwind |
+| `fog` / «مه» | fog rolls in and visibility drops |
+| `flood` / «سیل» | the basin overflows and the lowlands submerge |
+| `night` / «شب», `day` / «روز» | night falls (stars, moon) or the sun returns and the sky clears |
+| `نقشه بزرگ` / `bigger map` | the world **grows** — up to 96×96 cells — terrain, beings and camera follow |
+
+Typing `lake` («دریاچه») or `sea` («دریا») digs a real pond in the land
+right where you speak it and fills it with water, instead of raining
+material down. Earthquakes, dug ponds and map growth are all saved and
+shared with the world.

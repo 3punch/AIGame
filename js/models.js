@@ -479,8 +479,9 @@
       cyl(0.14, 1.35, 0.95, 0.05, 0.4, 0.05, '#2b2320', 0.6, 0, -0.3);
     };
 
-    R.butterfly = function () {
-      var col = '#ff8c42', col2 = '#ffb03a';
+    R.butterfly = function (o) {
+      o = o || {};
+      var col = o.main || '#ff8c42', col2 = o.second || '#ffb03a';
       var f = Math.sin(t * 34) * 0.95;
       cyl(0, 0.8, 0, 0.2, 1.3, 0.2, '#2b2320', PI / 2, 0, 0);
       ball(0, 0.85, 0.72, 0.34, 0.34, 0.34, '#2b2320');
@@ -546,6 +547,438 @@
       ball(0, 1.35 + bounce, -1.8, 0.85, 0.85, 1.9, '#6fae5a', -0.45, Math.sin(gait) * 0.12, 0); // tail
       cone(0, 1.7 + bounce, -2.9, 0.5, 1.4, 0.5, '#5d9c4c', -PI / 2 - 0.35, 0, 0);
       for (var k = 0; k < 4; k++) cone(0, 2.35 + bounce - k * 0.08, 0.55 - k * 0.55, 0.2, 0.42, 0.2, '#8fbf6a');
+    };
+
+
+    R.whale = function () {
+      ball(0, 1.5, 0, 2.6, 2.2, 4.4, '#5b7fa6');
+      ball(0, 1.1, 0.5, 2.05, 1.55, 3.4, '#cfe0ee');
+      box(-0.95, 1.6, -2.55, 1.7, 0.22, 1.05, '#4a6d94', 0, 0.5 + Math.sin(gait * 1.5) * 0.3, 0);
+      box(0.95, 1.6, -2.55, 1.7, 0.22, 1.05, '#4a6d94', 0, -0.5 + Math.sin(gait * 1.5) * 0.3, 0);
+      wedge(0, 2.72, -1.15, 0.18, 0.85, 1.15, '#4a6d94', 0, 0, 0);
+      ball(-1.18, 1.62, 1.65, 0.2, 0.2, 0.16, '#181818');
+      ball(1.18, 1.62, 1.65, 0.2, 0.2, 0.16, '#181818');
+      box(0, 0.92, 2.08, 1.75, 0.14, 0.3, '#33506e');
+      ball(0, 2.66, 1.25, 0.45, 0.28, 0.55, '#4a6d94');
+      box(-1.5, 0.95, 1.0, 0.95, 0.16, 1.1, '#4a6d94', 0, 0.3, 0.4);
+      box(1.5, 0.95, 1.0, 0.95, 0.16, 1.1, '#4a6d94', 0, -0.3, -0.4);
+    };
+
+    R.dolphin = function () {
+      ball(0, 1.25, 0, 1.25, 1.15, 2.9, '#7d9cb8');
+      ball(0, 1.0, 0.35, 0.95, 0.8, 2.1, '#dcedf7');
+      cone(0, 1.22, 1.78, 0.4, 0.85, 0.4, '#6b8aa5', PI / 2, 0, 0);
+      wedge(0, 2.0, -0.35, 0.16, 0.8, 1.05, '#6b8aa5', 0, 0, 0);
+      box(-0.7, 1.3, -1.8, 1.35, 0.16, 0.75, '#6b8aa5', 0, 0.45 + Math.sin(gait * 2) * 0.35, 0);
+      box(0.7, 1.3, -1.8, 1.35, 0.16, 0.75, '#6b8aa5', 0, -0.45 + Math.sin(gait * 2) * 0.35, 0);
+      box(-0.72, 0.85, 0.55, 0.75, 0.13, 0.95, '#6b8aa5', 0, 0.25, 0.35);
+      box(0.72, 0.85, 0.55, 0.75, 0.13, 0.95, '#6b8aa5', 0, -0.25, -0.35);
+      ball(-0.5, 1.48, 1.2, 0.16, 0.18, 0.13, '#181818');
+      ball(0.5, 1.48, 1.2, 0.16, 0.18, 0.13, '#181818');
+    };
+
+    R.seal = function () {
+      ball(0, 0.95, 0, 1.7, 1.5, 2.6, '#9aa3ad');
+      ball(-0.4, 1.62, -0.4, 0.4, 0.22, 0.5, '#7d8595');
+      ball(0.45, 1.6, 0.3, 0.35, 0.2, 0.45, '#7d8595');
+      ball(0, 1.3, 1.45, 0.95, 0.85, 0.9, '#a7b0ba');
+      box(0, 1.12, 1.98, 0.55, 0.4, 0.42, '#c9a0ae');
+      ball(0, 1.28, 2.2, 0.24, 0.18, 0.14, '#2b2320');
+      ball(-0.29, 1.5, 1.82, 0.14, 0.16, 0.12, '#181818');
+      ball(0.29, 1.5, 1.82, 0.14, 0.16, 0.12, '#181818');
+      box(-0.98, 0.55, 0.85, 0.18, 0.75, 1.0, '#8d97a1', 0, 0.35, 0.3);
+      box(0.98, 0.55, 0.85, 0.18, 0.75, 1.0, '#8d97a1', 0, -0.35, -0.3);
+      box(-0.5, 0.8, -1.55, 0.55, 0.14, 0.9, '#8d97a1', 0, 0.5, 0);
+      box(0.5, 0.8, -1.55, 0.55, 0.14, 0.9, '#8d97a1', 0, -0.5, 0);
+    };
+
+    R.eel = function () {
+      for (var i = 0; i < 9; i++) {
+        var f = i / 8;
+        var sz = 0.72 - f * 0.42;
+        var sx3 = Math.sin(gait * 1.8 - i * 0.85) * 0.42 * f;
+        ball(sx3, 0.52, 1.3 - i * 0.42, sz, sz * 0.85, sz * 1.2, i % 2 ? '#357f96' : '#3e8ea8');
+        if (i > 1 && i % 2 === 0) box(sx3, 0.52 + sz * 0.62, 1.3 - i * 0.42, 0.1, 0.42, 0.45, '#2b6a7d');
+      }
+      ball(0, 0.6, 1.62, 0.68, 0.55, 0.8, '#3e8ea8');
+      ball(-0.24, 0.72, 1.9, 0.12, 0.14, 0.1, '#181818');
+      ball(0.24, 0.72, 1.9, 0.12, 0.14, 0.1, '#181818');
+      box(0, 0.42, 2.05, 0.4, 0.09, 0.18, '#22505f');
+    };
+
+    R.lizard = function () {
+      ball(0, 0.55, 0, 1.1, 0.8, 2.0, '#6fae5a');
+      wedge(0, 0.78, 1.38, 0.85, 0.55, 0.95, '#5d9c4c', 0.12, 0, 0);
+      ball(-0.3, 0.98, 1.55, 0.14, 0.16, 0.12, '#181818');
+      ball(0.3, 0.98, 1.55, 0.14, 0.16, 0.12, '#181818');
+      box(0, 1.0, -0.1, 0.2, 0.1, 1.8, '#4b8a3e');
+      cone(0, 0.5, -1.85, 0.45, 1.7, 0.45, '#5d9c4c', -PI / 2, 0, 0);
+      cyl(-0.7, 0.3, 0.65, 0.16, 0.75, 0.16, '#5d9c4c', 0, 0, 1.0);
+      cyl(0.7, 0.3, 0.65, 0.16, 0.75, 0.16, '#5d9c4c', 0, 0, -1.0);
+      cyl(-0.7, 0.3, -0.65, 0.16, 0.75, 0.16, '#5d9c4c', 0, 0, 1.0);
+      cyl(0.7, 0.3, -0.65, 0.16, 0.75, 0.16, '#5d9c4c', 0, 0, -1.0);
+    };
+
+    R.ladybug = function () {
+      ball(0, 0.55, 0, 1.3, 0.85, 1.5, '#e5342b');
+      ball(0, 0.62, 0.85, 0.72, 0.58, 0.52, '#2b2320');
+      box(0, 0.97, -0.05, 0.09, 0.08, 1.35, '#2b2320');
+      ball(-0.36, 0.88, 0.4, 0.22, 0.14, 0.3, '#2b2320');
+      ball(0.36, 0.88, 0.4, 0.22, 0.14, 0.3, '#2b2320');
+      ball(-0.32, 0.86, -0.42, 0.18, 0.12, 0.26, '#2b2320');
+      ball(0.32, 0.86, -0.42, 0.18, 0.12, 0.26, '#2b2320');
+      ball(-0.18, 0.72, 1.1, 0.1, 0.12, 0.08, '#ffffff');
+      ball(0.18, 0.72, 1.1, 0.1, 0.12, 0.08, '#ffffff');
+      for (var i = 0; i < 3; i++) {
+        cyl(-0.68, 0.3, 0.45 - i * 0.45, 0.07, 0.55, 0.07, '#2b2320', 0, 0, 0.9);
+        cyl(0.68, 0.3, 0.45 - i * 0.45, 0.07, 0.55, 0.07, '#2b2320', 0, 0, -0.9);
+      }
+    };
+
+    R.bat = function () {
+      var wt = e.settled ? 0.2 : t;
+      ball(0, 1.2, 0, 1.0, 0.95, 1.3, '#3a3348');
+      ball(0, 1.88, 0.5, 0.75, 0.72, 0.7, '#443b55');
+      cone(-0.28, 2.35, 0.42, 0.3, 0.62, 0.3, '#443b55', 0, 0, 0.25);
+      cone(0.28, 2.35, 0.42, 0.3, 0.62, 0.3, '#443b55', 0, 0, -0.25);
+      ball(-0.2, 1.94, 0.82, 0.14, 0.16, 0.11, '#ff5252');
+      ball(0.2, 1.94, 0.82, 0.14, 0.16, 0.11, '#ff5252');
+      cone(-0.12, 1.62, 0.85, 0.09, 0.28, 0.09, '#ffffff', PI, 0, 0);
+      cone(0.12, 1.62, 0.85, 0.09, 0.28, 0.09, '#ffffff', PI, 0, 0);
+      var fl = Math.sin(wt * 11) * 0.55 + 0.15;
+      var lift = Math.abs(Math.sin(wt * 11)) * 0.4;
+      box(-1.6, 1.55 + lift, -0.25, 2.7, 0.1, 1.5, '#4a3f63', 0, 0.28, -fl);
+      box(1.6, 1.55 + lift, -0.25, 2.7, 0.1, 1.5, '#4a3f63', 0, -0.28, fl);
+      box(-2.85, 1.5 + lift, -0.55, 0.9, 0.09, 1.1, '#4a3f63', 0, 0.5, -fl * 1.15);
+      box(2.85, 1.5 + lift, -0.55, 0.9, 0.09, 1.1, '#4a3f63', 0, -0.5, fl * 1.15);
+      cone(0, 1.05, -0.85, 0.3, 0.7, 0.3, '#3a3348', -PI / 2, 0, 0);
+      cyl(-0.22, 0.55, 0.15, 0.09, 0.55, 0.09, '#2b2438');
+      cyl(0.22, 0.55, 0.15, 0.09, 0.55, 0.09, '#2b2438');
+    };
+
+    R.ostrich = function () {
+      cyl(-0.3, 0.85, 0, 0.16, 1.7, 0.16, '#c9a06a');
+      cyl(0.3, 0.85, 0, 0.16, 1.7, 0.16, '#c9a06a');
+      box(-0.3, 0.08, 0.18, 0.34, 0.14, 0.7, '#8a6a45');
+      box(0.3, 0.08, 0.18, 0.34, 0.14, 0.7, '#8a6a45');
+      ball(0, 2.25, 0, 1.7, 1.5, 2.2, '#6e5540');
+      box(-0.9, 2.35, -0.2, 0.2, 0.85, 1.3, '#5d4630', 0, 0, 0.2);
+      box(0.9, 2.35, -0.2, 0.2, 0.85, 1.3, '#5d4630', 0, 0, -0.2);
+      cyl(0, 3.2, 1.02, 0.3, 1.95, 0.3, '#d9b48a', 0.28, 0, 0);
+      ball(0, 4.15, 1.32, 0.55, 0.52, 0.72, '#e8c9a0');
+      box(0, 4.02, 1.78, 0.42, 0.24, 0.55, '#b08954');
+      ball(-0.22, 4.3, 1.58, 0.13, 0.15, 0.11, '#181818');
+      ball(0.22, 4.3, 1.58, 0.13, 0.15, 0.11, '#181818');
+      box(-0.35, 2.7, -1.15, 0.4, 0.9, 0.5, '#4a3826', -0.6, 0.3, 0);
+      box(0.35, 2.7, -1.15, 0.4, 0.9, 0.5, '#4a3826', -0.6, -0.3, 0);
+      box(0, 2.85, -1.25, 0.42, 1.0, 0.5, '#5d4630', -0.65, 0, 0);
+    };
+
+    R.flamingo = function () {
+      cyl(-0.22, 1.0, 0, 0.1, 2.0, 0.1, '#e86a9a', 0, 0, 0.06);
+      cyl(0.22, 1.0, 0, 0.1, 2.0, 0.1, '#e86a9a', 0, 0, -0.06);
+      box(-0.22, 0.06, 0.22, 0.3, 0.1, 0.6, '#e8542e');
+      box(0.22, 0.06, 0.22, 0.3, 0.1, 0.6, '#e8542e');
+      ball(0, 2.3, 0, 1.5, 1.25, 2.0, '#ff8fb5');
+      ball(0, 2.05, 0.4, 1.1, 0.9, 1.4, '#ffb7d9');
+      cyl(0, 3.05, 0.78, 0.22, 0.95, 0.22, '#ff8fb5', 0.55, 0, 0);
+      cyl(0, 3.72, 0.6, 0.2, 0.85, 0.2, '#ff8fb5', -0.45, 0, 0);
+      ball(0, 4.08, 0.98, 0.5, 0.46, 0.62, '#ffa8c5');
+      cone(0, 3.88, 1.32, 0.3, 0.85, 0.3, '#ffb03a', 2.15, 0, 0);
+      cone(0, 3.58, 1.55, 0.22, 0.5, 0.22, '#2b2320', 2.15, 0, 0);
+      ball(-0.2, 4.18, 1.18, 0.11, 0.13, 0.1, '#181818');
+      ball(0.2, 4.18, 1.18, 0.11, 0.13, 0.1, '#181818');
+      wedge(0, 2.5, -1.05, 0.8, 0.6, 0.8, '#e86a9a', -0.3, 0, 0);
+    };
+
+    R.peacock = function () {
+      ball(0, 1.05, 0, 1.2, 1.05, 1.7, '#2a66c9');
+      box(-0.66, 1.1, -0.1, 0.16, 0.7, 1.1, '#8a6a45', 0, 0, 0.18);
+      box(0.66, 1.1, -0.1, 0.16, 0.7, 1.1, '#8a6a45', 0, 0, -0.18);
+      cyl(0, 1.88, 0.78, 0.26, 1.0, 0.26, '#2a66c9', 0.32, 0, 0);
+      ball(0, 2.38, 1.0, 0.56, 0.52, 0.56, '#3a78e0');
+      cone(0, 2.42, 1.38, 0.26, 0.5, 0.26, '#9aa3ad', PI / 2, 0, 0);
+      ball(-0.18, 2.5, 1.2, 0.11, 0.13, 0.1, '#181818');
+      ball(0.18, 2.5, 1.2, 0.11, 0.13, 0.1, '#181818');
+      cyl(-0.14, 2.78, 0.92, 0.045, 0.4, 0.045, '#3a78e0', -0.2, 0, 0.3);
+      cyl(0, 2.84, 0.92, 0.045, 0.45, 0.045, '#3a78e0', -0.2, 0, 0);
+      cyl(0.14, 2.78, 0.92, 0.045, 0.4, 0.045, '#3a78e0', -0.2, 0, -0.3);
+      ball(-0.14, 3.0, 0.9, 0.11, 0.11, 0.11, '#7cc4ef');
+      ball(0, 3.08, 0.9, 0.12, 0.12, 0.12, '#7cc4ef');
+      ball(0.14, 3.0, 0.9, 0.11, 0.11, 0.11, '#7cc4ef');
+      for (var i = -2; i <= 2; i++) {
+        box(i * 0.52, 1.95, -1.45, 0.48, 2.7, 0.12, i % 2 ? '#2e9e6b' : '#359355', -0.52, i * 0.26, i * 0.2);
+        ball(i * 0.78, 3.05, -1.95, 0.36, 0.48, 0.16, '#ffd83d');
+        ball(i * 0.78, 3.05, -1.82, 0.22, 0.32, 0.1, '#2a66c9');
+      }
+      cyl(-0.24, 0.32, 0.2, 0.09, 0.65, 0.09, '#8a8f98');
+      cyl(0.24, 0.32, 0.2, 0.09, 0.65, 0.09, '#8a8f98');
+    };
+
+    R.gorilla = function () {
+      ball(0, 1.75, -0.1, 2.1, 2.2, 1.7, '#3a3330');
+      ball(0, 2.0, 0.5, 1.5, 1.45, 1.05, '#6e6259');
+      ball(0, 3.1, 0.55, 1.05, 0.98, 0.95, '#2b2320');
+      box(0, 2.95, 1.0, 0.78, 0.68, 0.32, '#8a6a58');
+      box(0, 3.35, 1.02, 0.85, 0.24, 0.28, '#2b2320');
+      ball(-0.24, 3.15, 1.16, 0.14, 0.15, 0.1, '#ffb03a');
+      ball(0.24, 3.15, 1.16, 0.14, 0.15, 0.1, '#ffb03a');
+      ball(-0.13, 2.78, 1.18, 0.1, 0.09, 0.08, '#3a2c22');
+      ball(0.13, 2.78, 1.18, 0.1, 0.09, 0.08, '#3a2c22');
+      var sw = moving ? Math.sin(gait) * 0.3 : 0;
+      cyl(-1.18, 1.0, 0.35, 0.38, 2.0, 0.38, '#2b2320', sw, 0, 0.12);
+      cyl(1.18, 1.0, 0.35, 0.38, 2.0, 0.38, '#2b2320', -sw, 0, -0.12);
+      ball(-1.22, 0.2, 0.55 + sw * 0.3, 0.5, 0.42, 0.55, '#2b2320');
+      ball(1.22, 0.2, 0.55 - sw * 0.3, 0.5, 0.42, 0.55, '#2b2320');
+      cyl(-0.55, 0.55, -0.1, 0.45, 1.1, 0.45, '#2b2320');
+      cyl(0.55, 0.55, -0.1, 0.45, 1.1, 0.45, '#2b2320');
+      box(-0.55, 0.1, 0.25, 0.5, 0.2, 0.85, '#2b2320');
+      box(0.55, 0.1, 0.25, 0.5, 0.2, 0.85, '#2b2320');
+    };
+
+    R.hedgehog = function () {
+      ball(0, 0.62, -0.1, 1.5, 1.15, 1.7, '#8a5f38');
+      for (var si = 0; si < 16; si++) {
+        var aa = si * 2.4;
+        var rr = 0.3 + (si % 4) * 0.18;
+        cone(Math.cos(aa) * rr * 1.15, 1.12 - rr * 0.3, -0.25 + Math.sin(aa) * rr * 1.25,
+             0.17, 0.48, 0.17, si % 2 ? '#5d4630' : '#75502e', Math.sin(aa) * 0.5, 0, -Math.cos(aa) * 0.5);
+      }
+      wedge(0, 0.62, 1.05, 0.85, 0.6, 0.85, '#e8d3ae', 0.15, 0, 0);
+      ball(0, 0.62, 1.5, 0.18, 0.16, 0.16, '#2b2320');
+      ball(-0.28, 0.88, 1.22, 0.12, 0.14, 0.1, '#181818');
+      ball(0.28, 0.88, 1.22, 0.12, 0.14, 0.1, '#181818');
+      ball(-0.48, 1.02, 0.95, 0.17, 0.17, 0.12, '#c9a06a');
+      ball(0.48, 1.02, 0.95, 0.17, 0.17, 0.12, '#c9a06a');
+      box(-0.4, 0.1, 0.75, 0.35, 0.16, 0.5, '#c9a06a');
+      box(0.4, 0.1, 0.75, 0.35, 0.16, 0.5, '#c9a06a');
+    };
+
+    R.otter = function () {
+      ball(0, 0.75, 0, 1.15, 1.0, 2.4, '#8a5f38');
+      ball(0, 0.55, 0.5, 0.85, 0.7, 1.7, '#c9a06a');
+      ball(0, 0.98, 1.32, 0.82, 0.72, 0.78, '#9a6d43');
+      box(0, 0.85, 1.78, 0.5, 0.32, 0.4, '#c9a06a');
+      ball(0, 0.98, 1.98, 0.16, 0.13, 0.12, '#2b2320');
+      ball(-0.24, 1.12, 1.62, 0.12, 0.14, 0.1, '#181818');
+      ball(0.24, 1.12, 1.62, 0.12, 0.14, 0.1, '#181818');
+      ball(-0.42, 1.3, 1.2, 0.16, 0.16, 0.12, '#75502e');
+      ball(0.42, 1.3, 1.2, 0.16, 0.16, 0.12, '#75502e');
+      cyl(0, 0.62, -1.95, 0.34, 1.9, 0.34, '#75502e', -1.25, Math.sin(gait * 2) * 0.3, 0);
+      cyl(-0.55, 0.3, 0.8, 0.18, 0.6, 0.18, '#75502e', 0, 0, 0.5);
+      cyl(0.55, 0.3, 0.8, 0.18, 0.6, 0.18, '#75502e', 0, 0, -0.5);
+      cyl(-0.55, 0.3, -0.8, 0.18, 0.6, 0.18, '#75502e', 0, 0, 0.5);
+      cyl(0.55, 0.3, -0.8, 0.18, 0.6, 0.18, '#75502e', 0, 0, -0.5);
+    };
+
+    R.vehicle = function (nm) {
+      var isBus = nm === 'bus', isTruck = nm === 'truck';
+      var len = isBus ? 4.6 : (isTruck ? 4.3 : 3.1);
+      var bodyC = isBus ? '#f2b83d' : (isTruck ? '#3e9be8' : '#e5342b');
+      var bodyY = 0.98;
+      box(0, bodyY, 0, 1.85, 0.88, len, bodyC);
+      if (isTruck) {
+        box(0, bodyY + 0.55, -len / 2 + 1.15, 1.95, 1.7, len - 2.0, '#eef1f5'); // cargo box
+        box(0, bodyY + 0.42, len / 2 - 0.5, 1.75, 0.95, 1.1, bodyC);              // cab
+        box(0, bodyY + 0.68, len / 2 + 0.02, 1.5, 0.5, 0.1, '#bfe4ff');          // windshield
+      } else if (isBus) {
+        box(-0.95, bodyY + 0.22, 0, 0.08, 0.48, len * 0.82, '#bfe4ff');
+        box(0.95, bodyY + 0.22, 0, 0.08, 0.48, len * 0.82, '#bfe4ff');
+        box(0, bodyY + 0.75, len / 2 + 0.02, 1.5, 0.55, 0.1, '#bfe4ff');
+      } else {
+        box(0, bodyY + 0.62, -0.12, 1.55, 0.68, len * 0.46, '#bfe4ff');          // glass cabin
+        box(0, bodyY + 1.0, -0.12, 1.65, 0.14, len * 0.5, bodyC);                // roof
+      }
+      var wz = [len / 2 - 0.65, -(len / 2 - 0.65)];
+      for (var wi = 0; wi < 2; wi++) {
+        cyl(-0.88, 0.42, wz[wi], 0.66, 0.36, 0.66, '#232323', 0, 0, PI / 2);
+        cyl(0.88, 0.42, wz[wi], 0.66, 0.36, 0.66, '#232323', 0, 0, PI / 2);
+        ball(-1.05, 0.42, wz[wi], 0.3, 0.3, 0.3, '#b8c4d4');
+        ball(1.05, 0.42, wz[wi], 0.3, 0.3, 0.3, '#b8c4d4');
+      }
+      ball(-0.58, bodyY + 0.02, len / 2 + 0.05, 0.28, 0.24, 0.16, '#ffe08a');
+      ball(0.58, bodyY + 0.02, len / 2 + 0.05, 0.28, 0.24, 0.16, '#ffe08a');
+      box(0, bodyY - 0.32, len / 2 + 0.06, 1.9, 0.3, 0.18, '#8d97a1');
+      box(0, bodyY - 0.32, -len / 2 - 0.06, 1.9, 0.3, 0.18, '#8d97a1');
+    };
+
+    R.train = function () {
+      cyl(0, 1.55, 1.15, 1.0, 2.3, 1.0, '#2e7d46', PI / 2, 0, 0);              // boiler
+      cone(0, 1.55, 2.45, 0.9, 0.7, 0.9, '#256b3a', PI / 2, 0, 0);
+      box(0, 1.75, -1.55, 1.95, 2.0, 1.6, '#c23b2e');                          // cab
+      box(0, 2.9, -1.55, 2.2, 0.25, 1.85, '#2b2320');
+      box(-1.0, 2.15, -1.55, 0.08, 0.6, 0.8, '#ffe08a');
+      box(1.0, 2.15, -1.55, 0.08, 0.6, 0.8, '#ffe08a');
+      cyl(0, 2.65, 1.95, 0.42, 0.95, 0.42, '#2b2320');                        // chimney
+      cone(0, 3.25, 1.95, 0.62, 0.5, 0.62, '#2b2320');
+      ball(0, 2.2, 1.15, 0.42, 0.42, 0.42, '#ffd83d');                        // dome
+      wedge(0, 0.55, 2.55, 1.8, 1.0, 0.9, '#8a5f38', 0.15, 0, 0);             // cowcatcher
+      ball(0, 1.55, 2.85, 0.3, 0.3, 0.2, '#ffe08a');
+      var wheels = [[1.35, 0.62], [0.1, 0.62], [-1.35, 0.5]];
+      for (var wi = 0; wi < 3; wi++) {
+        cyl(-1.0, wheels[wi][1], wheels[wi][0], wheels[wi][1] * 2, 0.24, wheels[wi][1] * 2, '#7a1f16', 0, 0, PI / 2);
+        cyl(1.0, wheels[wi][1], wheels[wi][0], wheels[wi][1] * 2, 0.24, wheels[wi][1] * 2, '#7a1f16', 0, 0, PI / 2);
+      }
+    };
+
+    R.plane = function () {
+      cyl(0, 1.3, 0, 1.1, 4.2, 1.1, '#e8edf2', PI / 2, 0, 0);
+      cone(0, 1.3, 2.5, 0.95, 1.15, 0.95, '#e8542e', PI / 2, 0, 0);
+      ball(0, 1.95, 0.95, 0.85, 0.6, 1.15, '#7cc4ef');
+      box(0, 1.12, 0.15, 4.8, 0.14, 1.15, '#e8542e', 0, 0, 0.03);
+      box(0, 1.6, -2.1, 2.1, 0.12, 0.75, '#e8542e');
+      box(0, 2.05, -2.1, 0.12, 1.15, 0.85, '#e8542e');
+      box(-0.58, 1.5, 0.6, 0.06, 0.3, 1.6, '#7cc4ef');
+      box(0.58, 1.5, 0.6, 0.06, 0.3, 1.6, '#7cc4ef');
+      var pa = t * 32;
+      box(0, 1.3, 3.12, 0.2, 2.3, 0.08, '#3a3330', 0, 0, pa);
+      box(0, 1.3, 3.12, 2.3, 0.2, 0.08, '#3a3330', 0, 0, pa);
+      ball(0, 1.3, 3.12, 0.3, 0.3, 0.3, '#8d97a1');
+    };
+
+    R.rocket = function () {
+      cyl(0, 1.9, 0, 1.1, 3.4, 1.1, '#f2f4f8');
+      cone(0, 4.15, 0, 1.05, 1.25, 1.05, '#e5342b');
+      ball(0, 2.65, 0.52, 0.46, 0.46, 0.28, '#7cc4ef');
+      cyl(0, 1.15, 0, 1.14, 0.35, 1.14, '#e5342b');
+      for (var i = 0; i < 3; i++) {
+        var a = (i / 3) * PI * 2 + 0.5;
+        box(Math.cos(a) * 0.72, 0.72, Math.sin(a) * 0.72, 0.14, 1.35, 0.85, '#e5342b', 0, -a, 0);
+      }
+      var fl2 = 1 + Math.sin(t * 24) * 0.18;
+      cone(0, 0.3 * fl2, 0, 0.72 * fl2, 1.5 * fl2, 0.72 * fl2, '#ff8c1a', PI, 0, 0);
+      cone(0, 0.42 * fl2, 0, 0.42 * fl2, 0.95 * fl2, 0.42 * fl2, '#ffd83d', PI, 0, 0);
+    };
+
+    R.helicopter = function () {
+      ball(0, 1.35, 0, 1.9, 1.6, 2.8, '#e8542e');
+      ball(0, 1.5, 1.2, 1.45, 1.2, 1.25, '#bfe4ff');
+      cyl(0, 1.6, -2.45, 0.5, 2.7, 0.5, '#c23b2e', PI / 2, 0, 0);
+      box(0, 2.15, -3.7, 0.12, 1.1, 0.7, '#c23b2e');
+      var ta = t * 38;
+      box(0, 1.7, -3.82, 0.1, 1.5, 0.1, '#3a3330', 0, 0, ta);
+      cyl(0, 2.5, -0.1, 0.24, 0.75, 0.24, '#3a3330');
+      box(0, 2.92, -0.1, 5.8, 0.1, 0.5, '#3a3330', 0, t * 24, 0);
+      box(0, 2.92, -0.1, 5.8, 0.1, 0.5, '#3a3330', 0, t * 24 + PI / 2, 0);
+      cyl(-0.85, 0.32, 0.3, 0.14, 2.6, 0.14, '#3a3330', PI / 2, 0, 0);
+      cyl(0.85, 0.32, 0.3, 0.14, 2.6, 0.14, '#3a3330', PI / 2, 0, 0);
+      cyl(-0.7, 0.62, 0.9, 0.1, 0.7, 0.1, '#3a3330', 0, 0, 0.4);
+      cyl(0.7, 0.62, 0.9, 0.1, 0.7, 0.1, '#3a3330', 0, 0, -0.4);
+      cyl(-0.7, 0.62, -0.5, 0.1, 0.7, 0.1, '#3a3330', 0, 0, 0.4);
+      cyl(0.7, 0.62, -0.5, 0.1, 0.7, 0.1, '#3a3330', 0, 0, -0.4);
+    };
+
+    R.ball = function () {
+      ball(0, 0.95, 0, 1.85, 1.85, 1.85, '#e5342b');
+      cyl(0, 0.95, 0, 1.9, 0.42, 1.9, '#ffffff');
+      ball(0.7, 1.5, 0.65, 0.4, 0.4, 0.4, '#ffffff');
+      ball(-0.75, 0.6, 0.55, 0.36, 0.36, 0.36, '#ffd83d');
+      ball(0.2, 0.45, -0.8, 0.34, 0.34, 0.34, '#3e9be8');
+    };
+
+    R.egg = function () {
+      cyl(0, 0.28, 0, 1.75, 0.55, 1.75, '#a8763e');
+      cyl(0, 0.52, 0, 1.95, 0.24, 1.95, '#8a5f38');
+      ball(0, 1.1, 0, 1.05, 1.4, 1.05, '#fff6e8');
+      ball(0.85, 0.72, 0.5, 0.55, 0.45, 0.55, '#f5e8d2');
+    };
+
+    R.hat = function () {
+      cyl(0, 0.35, 0, 2.25, 0.14, 2.25, '#e8c86a');
+      ball(0, 0.66, 0, 1.3, 0.9, 1.3, '#f0d47e');
+      cyl(0, 0.5, 0, 1.34, 0.24, 1.34, '#c23b2e');
+    };
+
+    R.cap = function () {
+      ball(0, 0.52, 0, 1.4, 0.85, 1.4, '#3e9be8');
+      wedge(0, 0.44, 0.92, 1.15, 0.14, 0.85, '#2b7fd4', 0.05, 0, 0);
+      ball(0, 0.98, 0, 0.22, 0.2, 0.22, '#2b7fd4');
+    };
+
+    R.boxProp = function () {
+      box(0, 0.85, 0, 1.75, 1.65, 1.75, '#c99a63');
+      box(0, 1.7, 0, 1.78, 0.1, 0.34, '#a87c4a');
+      box(0, 1.7, 0, 0.34, 0.1, 1.78, '#a87c4a');
+      box(0, 0.95, 0.89, 0.85, 0.62, 0.06, '#f5f1e6');
+      box(0, 1.72, 0, 1.78, 0.12, 1.78, '#b98c56');
+    };
+
+    R.chair = function () {
+      box(0, 0.95, 0, 1.55, 0.18, 1.45, '#a8763e');
+      box(0, 1.05, 0, 1.35, 0.14, 1.25, '#e8542e');
+      box(0, 1.95, -0.66, 1.55, 1.95, 0.17, '#a8763e');
+      box(0, 2.35, -0.55, 1.3, 0.3, 0.08, '#8a5f38');
+      box(0, 1.7, -0.55, 1.3, 0.28, 0.08, '#8a5f38');
+      cyl(-0.62, 0.45, 0.55, 0.14, 0.9, 0.14, '#7a5230');
+      cyl(0.62, 0.45, 0.55, 0.14, 0.9, 0.14, '#7a5230');
+      cyl(-0.62, 0.45, -0.55, 0.14, 0.9, 0.14, '#7a5230');
+      cyl(0.62, 0.45, -0.55, 0.14, 0.9, 0.14, '#7a5230');
+    };
+
+    R.table = function () {
+      box(0, 1.5, 0, 2.7, 0.22, 1.85, '#8a5f38');
+      box(0, 1.64, 0, 2.3, 0.08, 1.5, '#f5f1e6');
+      box(-0.95, 1.78, 0.2, 0.65, 0.2, 0.48, '#c23b2e', 0, 0.4, 0);
+      cyl(0.65, 1.85, -0.25, 0.34, 0.36, 0.34, '#3e9be8');
+      box(-1.15, 0.72, 0.7, 0.24, 1.45, 0.24, '#7a5230');
+      box(1.15, 0.72, 0.7, 0.24, 1.45, 0.24, '#7a5230');
+      box(-1.15, 0.72, -0.7, 0.24, 1.45, 0.24, '#7a5230');
+      box(1.15, 0.72, -0.7, 0.24, 1.45, 0.24, '#7a5230');
+    };
+
+    R.beer = function () {
+      cyl(0, 0.8, 0, 1.05, 1.6, 1.05, '#e8a33d', 0, 0, 0, 0.92);
+      ball(0, 1.72, 0, 1.1, 0.55, 1.1, '#ffffff');
+      ball(-0.3, 1.92, 0.15, 0.4, 0.34, 0.4, '#ffffff');
+      ball(0.35, 1.85, -0.2, 0.34, 0.3, 0.34, '#f8f4e8');
+      cyl(0.68, 1.05, 0, 0.14, 0.85, 0.14, '#c47f28');
+      box(0.58, 1.42, 0, 0.4, 0.14, 0.14, '#c47f28');
+      box(0.58, 0.68, 0, 0.4, 0.14, 0.14, '#c47f28');
+    };
+
+    R.volcano = function () {
+      cone(0, 2.2, 0, 5.8, 4.4, 5.8, '#7a6a5f');
+      cone(0, 1.5, 0.6, 4.4, 3.2, 4.4, '#8a7a6a');
+      cyl(0, 4.38, 0, 2.1, 0.55, 2.1, '#5d4f45');
+      cyl(0, 4.58, 0, 1.55, 0.35, 1.55, '#ff6a2b');
+      cyl(0, 4.66, 0, 0.9, 0.26, 0.9, '#ffc93d');
+      box(-1.05, 3.1, 1.85, 0.4, 2.0, 0.18, '#ff8c1a', 0.62, 0, 0.12);
+      box(0, 3.15, 2.05, 0.45, 2.1, 0.18, '#ff6a2b', 0.66, 0, 0);
+      box(1.05, 3.1, 1.85, 0.4, 2.0, 0.18, '#ffc93d', 0.62, 0, -0.12);
+      ball(-2.6, 0.55, 1.6, 1.3, 1.0, 1.3, '#6e6259');
+      ball(2.7, 0.5, -1.2, 1.2, 0.95, 1.2, '#7d7062');
+      ball(1.9, 0.42, 2.4, 0.95, 0.8, 0.95, '#8a7a6a');
+    };
+
+    R.island = function () {
+      cyl(0, 0.3, 0, 6.6, 0.6, 6.6, '#ecd9a0');
+      cyl(0, 0.68, 0, 5.3, 0.3, 5.3, '#58b368');
+      cyl(0.35, 1.9, 0, 0.38, 2.7, 0.38, '#9a7a4a', 0, 0, -0.24);
+      for (var i = 0; i < 6; i++) {
+        var a = (i / 6) * PI * 2;
+        box(0.75 + Math.cos(a) * 1.2, 3.2, Math.sin(a) * 1.2, 2.4, 0.14, 0.52, '#3fa362', Math.sin(a) * 0.5, -a, Math.cos(a) * 0.5);
+      }
+      ball(0.55, 3.0, 0.3, 0.34, 0.34, 0.34, '#7a5230');
+      ball(0.95, 2.95, -0.25, 0.32, 0.32, 0.32, '#7a5230');
+      ball(-1.7, 1.15, 0.8, 1.3, 1.0, 1.3, '#3fa362');
+      ball(1.9, 0.95, -1.1, 0.9, 0.8, 0.9, '#7d8595');
+    };
+
+    R.bridge = function () {
+      for (var i = -2; i <= 2; i++) {
+        box(0, 1.02 + (2 - Math.abs(i)) * 0.13, i * 1.08, 2.7, 0.18, 1.02, i % 2 ? '#a8763e' : '#9a6d43');
+      }
+      cyl(-1.2, 1.85, 0, 0.13, 5.8, 0.13, '#7a5230', PI / 2, 0, 0);
+      cyl(1.2, 1.85, 0, 0.13, 5.8, 0.13, '#7a5230', PI / 2, 0, 0);
+      var postZ = [-2.3, -0.8, 0.8, 2.3];
+      for (var pi = 0; pi < postZ.length; pi++) {
+        cyl(-1.2, 1.45, postZ[pi], 0.11, 0.95, 0.11, '#7a5230');
+        cyl(1.2, 1.45, postZ[pi], 0.11, 0.95, 0.11, '#7a5230');
+      }
+      box(-0.95, 0.5, 1.95, 0.28, 1.05, 0.28, '#7a5230');
+      box(0.95, 0.5, 1.95, 0.28, 1.05, 0.28, '#7a5230');
+      box(-0.95, 0.5, -1.95, 0.28, 1.05, 0.28, '#7a5230');
+      box(0.95, 0.5, -1.95, 0.28, 1.05, 0.28, '#7a5230');
     };
 
     // ---- plants & stone -----------------------------------------------------
@@ -762,16 +1195,28 @@
       lion:    { body: '#d9a441', legs: '#c78f30', head: '#d9a441', ears: 'round', earC: '#b57d28', tail: 'down', tailC: '#d9a441', tailTip: '#7a4a1f', snout: true, mane: '#8a5a24', bodyL: 2.2, bodyW: 1.15 },
       tiger:   { body: '#f08a24', legs: '#e07a1a', head: '#f08a24', belly: '#ffffff', ears: 'round', earC: '#333333', tail: 'long', tailC: '#e07a1a', snout: true, snoutD: 0.5, stripes: { count: 4, color: '#2b2320' }, bodyL: 2.2 },
       bear:    { body: '#8a5f38', legs: '#75502e', head: '#8a5f38', ears: 'round', earC: '#75502e', tail: 'none', snout: true, snoutC: '#c9a06a', bodyH: 1.15, bodyW: 1.25, bodyL: 2.1, legH: 0.75 },
-      deer:    { body: '#c68b59', legs: '#b57a4a', head: '#c68b59', belly: '#e8d3b5', ears: 'flop', earC: '#a86d42', tail: 'up', tailC: '#e8d3b5', snout: true, snoutD: 0.55, snoutW: 0.45, ears2: true, neckLen: 0.9, neckTilt: 0.5, legH: 1.05, bodyL: 2.0 },
+      deer:    { body: '#c68b59', legs: '#b57a4a', head: '#c68b59', belly: '#e8d3b5', ears: 'antlers', earC: '#a86d42', tail: 'up', tailC: '#e8d3b5', snout: true, snoutD: 0.55, snoutW: 0.45, neckLen: 0.9, neckTilt: 0.5, legH: 1.05, bodyL: 2.0 },
       rabbit:  { body: '#e8e2d8', legs: '#d8d0c2', head: '#e8e2d8', ears: 'long', earC: '#e8e2d8', tail: 'bushy', tailC: '#ffffff', snout: true, snoutD: 0.35, snoutW: 0.5, bodyH: 0.8, bodyL: 1.6 },
       mouse:   { body: '#9aa0a8', legs: '#848b94', head: '#9aa0a8', ears: 'round', earC: '#c9a0ae', tail: 'long', tailC: '#c9a0ae', snout: true, snoutD: 0.45, snoutW: 0.4, bodyH: 0.55, bodyW: 0.65, bodyL: 1.3, legH: 0.4 },
       horse:   { body: '#8a5f38', legs: '#75502e', head: '#8a5f38', ears: 'point', earC: '#75502e', tail: 'down', tailC: '#3a2c1c', snout: true, snoutD: 0.75, snoutW: 0.5, neckLen: 1.15, neckTilt: 0.62, legH: 1.1, bodyL: 2.3, hooves: true },
       cow:     { body: '#f5f1e6', legs: '#e2dac8', head: '#f5f1e6', ears: 'flop', earC: '#e8c9c0', tail: 'down', tailC: '#e2dac8', tailTip: '#8a7a68', snout: true, snoutC: '#e8a0b5', snoutD: 0.5, bodyL: 2.3, bodyW: 1.25, spots: [[0.55, 0.1, 0.6, 0.8], [-0.5, -0.05, 0.5, 0.65]], spotColor: '#3a3330', hooves: true },
       sheep:   { body: '#f2ede0', legs: '#4a4038', head: '#4a4038', ears: 'flop', earC: '#4a4038', tail: 'bushy', tailC: '#f2ede0', bodyH: 1.0, bodyW: 1.2, bodyL: 1.9, legH: 0.7 },
-      goat:    { body: '#d8d2c4', legs: '#c4bda9', head: '#d8d2c4', ears: 'flop', earC: '#b0a892', tail: 'up', tailC: '#c4bda9', snout: true, snoutD: 0.5, ears2: 'horns', neckLen: 0.7, legH: 0.95 },
+      goat:    { body: '#d8d2c4', legs: '#c4bda9', head: '#d8d2c4', ears: 'horns', earC: '#b0a892', tail: 'up', tailC: '#c4bda9', snout: true, snoutD: 0.5, neckLen: 0.7, legH: 0.95 },
       boar:    { body: '#6e5540', legs: '#5d4630', head: '#6e5540', ears: 'point', earC: '#5d4630', tail: 'down', tailC: '#5d4630', snout: true, snoutC: '#a88a72', snoutD: 0.45, bodyH: 1.05, bodyW: 1.2, legH: 0.7 },
       zebra:   { body: '#f5f1e6', legs: '#f5f1e6', head: '#f5f1e6', ears: 'point', earC: '#333333', tail: 'down', tailC: '#333333', snout: true, snoutC: '#4a4038', neckLen: 1.0, neckTilt: 0.6, legH: 1.1, stripes: { count: 4, color: '#2b2320' }, hooves: true },
-      monkey:  { body: '#8a6a45', legs: '#75582f', head: '#8a6a45', belly: '#d9bd8f', ears: 'round', earC: '#d9bd8f', tail: 'up', tailC: '#8a6a45', snout: true, snoutC: '#d9bd8f', snoutD: 0.4 }
+      monkey:  { body: '#8a6a45', legs: '#75582f', head: '#8a6a45', belly: '#d9bd8f', ears: 'round', earC: '#d9bd8f', tail: 'up', tailC: '#8a6a45', snout: true, snoutC: '#d9bd8f', snoutD: 0.4 },
+      camel:   { body: '#d9a45c', legs: '#c28d47', head: '#d9a45c', ears: 'round', earC: '#b57d28', tail: 'down', tailC: '#c28d47', tailTip: '#8a6a45', snout: true, snoutD: 0.5, neckLen: 1.05, neckTilt: 0.32, legH: 1.2, bodyL: 2.35 },
+      buffalo: { body: '#5d4a38', legs: '#4c3b2c', head: '#5d4a38', ears: 'horns', tail: 'down', tailC: '#4c3b2c', tailTip: '#2b2320', snout: true, snoutC: '#8a7663', snoutD: 0.55, bodyH: 1.2, bodyW: 1.35, bodyL: 2.3, legH: 0.85 },
+      rhino:   { body: '#9aa3ad', legs: '#8d97a1', head: '#9aa3ad', ears: 'round', earC: '#8d97a1', tail: 'down', tailC: '#8d97a1', snout: true, snoutC: '#7d8595', snoutD: 0.65, bodyH: 1.25, bodyW: 1.4, bodyL: 2.4, legH: 0.8 },
+      koala:   { body: '#9aa3ad', legs: '#8d97a1', head: '#9aa3ad', ears: 'round', earC: '#f0f3f6', tail: 'none', snout: true, snoutC: '#c9d1d9', snoutD: 0.35, bodyH: 0.85, bodyW: 0.95, bodyL: 1.5, legH: 0.55 },
+      squirrel:{ body: '#c96f2e', legs: '#a85a24', head: '#c96f2e', belly: '#f0d9b8', ears: 'point', earC: '#a85a24', tail: 'bushy', tailC: '#b45f28', snout: true, snoutD: 0.35, bodyH: 0.6, bodyW: 0.65, bodyL: 1.25, legH: 0.45 },
+      raccoon: { body: '#9a958c', legs: '#7a756c', head: '#9a958c', ears: 'point', earC: '#7a756c', tail: 'bushy', tailC: '#8a857c', snout: true, snoutD: 0.5, bodyH: 0.75, bodyW: 0.85, bodyL: 1.6 },
+      beaver:  { body: '#8a5f38', legs: '#75502e', head: '#8a5f38', ears: 'round', earC: '#75502e', tail: 'none', snout: true, snoutC: '#c9a06a', snoutD: 0.45, bodyH: 0.85, bodyW: 1.0, bodyL: 1.7, legH: 0.5 },
+      moose:   { body: '#6e5540', legs: '#5d4630', head: '#6e5540', ears: 'flop', earC: '#5d4630', tail: 'none', snout: true, snoutD: 0.6, neckLen: 1.1, neckTilt: 0.45, legH: 1.15, bodyL: 2.3 },
+      donkey:  { body: '#9a958c', legs: '#8a857c', head: '#9a958c', ears: 'long', earC: '#9a958c', tail: 'down', tailC: '#8a857c', tailTip: '#3a3330', snout: true, snoutC: '#d8d2c4', snoutD: 0.55, neckLen: 0.9, neckTilt: 0.5, legH: 1.0, bodyL: 2.1 },
+      llama:   { body: '#efe6d4', legs: '#dccdb2', head: '#efe6d4', ears: 'point', earC: '#dccdb2', tail: 'bushy', tailC: '#efe6d4', snout: true, snoutD: 0.4, neckLen: 1.25, neckTilt: 0.16, legH: 1.05, bodyL: 2.0 },
+      alpaca:  { body: '#f2ead8', legs: '#e2d4b8', head: '#f2ead8', ears: 'point', earC: '#e2d4b8', tail: 'bushy', tailC: '#f2ead8', snout: true, snoutD: 0.38, neckLen: 1.1, neckTilt: 0.18, legH: 0.9, bodyL: 1.8 },
+      rat:     { body: '#8d8578', legs: '#7a7264', head: '#8d8578', ears: 'round', earC: '#c9a0ae', tail: 'long', tailC: '#c9a0ae', snout: true, snoutD: 0.45, snoutW: 0.4, bodyH: 0.6, bodyW: 0.7, bodyL: 1.35, legH: 0.42 }
     };
     // deer needs antlers on top of the generic ears: patch via name check below.
     var NAMED = {
@@ -788,6 +1233,18 @@
       stone: R.rock, rock: R.rock, boulder: R.rock, pebble: R.rock, dirt: R.rock, sand: R.rock, mud: R.rock, metal: R.rock, iron: R.rock, gold: R.rock,
       crystal: R.rock, gem: R.rock, mountain: R.rock, cliff: R.rock,
       house: R.house, castle: R.house, home: R.house, tower: R.object,
+      whale: R.whale, dolphin: R.dolphin, seal: R.seal, eel: R.eel,
+      kraken: R.octopus, lizard: R.lizard, ladybug: R.ladybug, bat: R.bat,
+      ostrich: R.ostrich, flamingo: R.flamingo, peacock: R.peacock,
+      gorilla: R.gorilla, hedgehog: R.hedgehog, otter: R.otter,
+      salmon: function () { R.fishLike({ body: '#e88ca0', belly: '#f5d7dc', fin: '#c96a7a' }); },
+      trout: function () { R.fishLike({ body: '#8fae8a', belly: '#e8e4cc', fin: '#5d7a52' }); },
+      moth: function () { R.butterfly({ main: '#b8a888', second: '#9a8a68' }); },
+      car: R.vehicle, bus: R.vehicle, truck: R.vehicle, train: R.train,
+      airplane: R.plane, plane: R.plane, rocket: R.rocket, helicopter: R.helicopter,
+      ball: R.ball, egg: R.egg, hat: R.hat, cap: R.cap, box: R.boxProp,
+      chair: R.chair, table: R.table, beer: R.beer, volcano: R.volcano,
+      island: R.island, bridge: R.bridge,
       cloud: R.sky, mist: R.sky, fog: R.sky, storm: R.sky, ghost: R.sky,
       sun: R.sky, moon: R.sky, rainbow: R.sky, lightning: R.sky,
       star: R.sky, comet: R.sky, dream: R.sky, spirit: R.sky, soul: R.sky
@@ -797,46 +1254,96 @@
       giraffe: R.giraffe, penguin: R.penguin, crocodile: R.crocodile, reptile: R.turtle,
       fish: function () { R.fishLike(); }, octopus: R.octopus, crab: R.crab, snail: R.snail,
       spider: R.spider, bug: R.bug, plant: R.plant, rock: R.rock, house: R.house, object: R.object,
+      whale: R.whale, dolphin: R.dolphin, seal: R.seal, eel: R.eel, bat: R.bat,
+      ostrich: R.ostrich, flamingo: R.flamingo, peacock: R.peacock, gorilla: R.gorilla,
+      hedgehog: R.hedgehog, otter: R.otter, ladybug: R.ladybug, lizard: R.lizard,
+      car: R.vehicle, train: R.train, plane: R.plane, rocket: R.rocket, helicopter: R.helicopter,
+      ball: R.ball, egg: R.egg, hat: R.hat, cap: R.cap, box: R.boxProp, chair: R.chair,
+      table: R.table, beer: R.beer, volcano: R.volcano, island: R.island, bridge: R.bridge,
       cloud: R.sky, star: R.sky, wood: R.rock, beast: null, prey: null, bird: null, flame: null, drop: null
     };
 
     function buildOne(nm, ent) {
+      if (nm === 'bison') nm = 'buffalo';
       var fn = NAMED[nm];
       if (fn) { fn(nm); return; }
       if (QUAD[nm]) {
-        quadruped(QUAD[nm]);
-        if (nm === 'deer') {
-          // antlers above the head (head position for neckLen 0.9 deer, bodyY≈1.44)
-          cyl(-0.3, 3.1, 1.55, 0.08, 0.9, 0.08, '#b09a7a', -0.35, 0, 0.35);
-          cyl(0.3, 3.1, 1.55, 0.08, 0.9, 0.08, '#b09a7a', -0.35, 0, -0.35);
-          cyl(-0.48, 3.35, 1.45, 0.06, 0.5, 0.06, '#b09a7a', -0.8, 0, 0.7);
-          cyl(0.48, 3.35, 1.45, 0.06, 0.5, 0.06, '#b09a7a', -0.8, 0, -0.7);
-        }
-        if (nm === 'horse' || nm === 'zebra') {
-          box(0, 2.75, 1.15, 0.16, 1.25, 0.5, '#3a2c1c', 0.62, 0, 0);          // mane ridge
+        var inf = quadruped(QUAD[nm]);
+        var bTop = inf.bodyY + inf.bodyH / 2;
+        if (nm === 'horse' || nm === 'zebra' || nm === 'donkey') {
+          // mane segments along the back of the neck, head-anchored
+          for (var mi = 0; mi < 3; mi++) {
+            var mf = mi / 2;
+            box(0, bTop + 0.35 + mf * (inf.headY - bTop) * 0.75,
+                (inf.bodyL / 2 - 0.25) + mf * (inf.headZ - inf.bodyL / 2) * 0.8,
+                0.16, 0.62, 0.42, '#3a2c1c', 0.55, 0, 0);
+          }
         }
         if (nm === 'sheep') { // extra wool puffs
-          ball(-0.55, 1.75, 0.4, 0.85, 0.8, 0.85, '#f8f4e8');
-          ball(0.55, 1.7, -0.3, 0.8, 0.75, 0.8, '#f8f4e8');
-          ball(0, 2.05, -0.5, 0.85, 0.7, 0.85, '#ffffff');
+          ball(-0.55, bTop + 0.05, 0.4, 0.85, 0.8, 0.85, '#f8f4e8');
+          ball(0.55, bTop, -0.3, 0.8, 0.75, 0.8, '#f8f4e8');
+          ball(0, bTop + 0.3, -0.5, 0.85, 0.7, 0.85, '#ffffff');
         }
         if (nm === 'goat') {
-          cone(0, 1.95, 1.85, 0.2, 0.5, 0.2, '#e8e2d2', 0.5, 0, 0);            // beard
+          cone(0, inf.headY - 0.55, inf.headZ + 0.32, 0.2, 0.5, 0.2, '#e8e2d2', 0.5, 0, 0); // beard
         }
         if (nm === 'cow') {
-          ball(0, 0.62, -0.55, 0.7, 0.55, 0.7, '#e8a0b5');                    // udder
+          ball(0, inf.bodyY - inf.bodyH / 2 - 0.1, -0.55, 0.72, 0.55, 0.72, '#e8a0b5');       // udder
+          cone(-0.42, inf.headY + 0.42, inf.headZ, 0.16, 0.5, 0.16, '#e8ddc8', 0, 0, 0.55);    // horns
+          cone(0.42, inf.headY + 0.42, inf.headZ, 0.16, 0.5, 0.16, '#e8ddc8', 0, 0, -0.55);
         }
         if (nm === 'cat') {
-          for (var si3 = 0; si3 < 3; si3++) box(0, 1.62, 0.55 - si3 * 0.5, 0.98, 0.14, 0.12, '#c47f28');
+          for (var si3 = 0; si3 < 3; si3++) box(0, bTop - 0.04, 0.55 - si3 * 0.5, inf.bodyW + 0.04, 0.15, 0.13, '#c47f28');
+        }
+        if (nm === 'camel') {
+          ball(0, bTop + 0.28, 0.5, 0.85, 0.75, 0.95, '#c28d47');                              // twin humps
+          ball(0, bTop + 0.28, -0.55, 0.85, 0.75, 0.95, '#c28d47');
+        }
+        if (nm === 'buffalo' || nm === 'bison') {
+          ball(0, bTop + 0.18, inf.bodyL / 2 - 0.55, 1.15, 0.9, 1.1, '#4c3b2c');               // shoulder hump
+          cone(0, inf.headY - 0.5, inf.headZ + 0.3, 0.22, 0.55, 0.22, '#2b2320', 0.5, 0, 0);   // beard
+        }
+        if (nm === 'rhino') {
+          cone(0, inf.headY + 0.28, inf.headZ + 0.62, 0.26, 1.0, 0.26, '#e8e2d2', -0.4, 0, 0); // nose horn
+          cone(0, inf.headY + 0.45, inf.headZ + 0.28, 0.18, 0.55, 0.18, '#ddd5ba', -0.3, 0, 0);
+        }
+        if (nm === 'koala') {
+          ball(-0.5, inf.headY + 0.35, inf.headZ, 0.52, 0.52, 0.3, '#f8fafc');                 // fluffy ears
+          ball(0.5, inf.headY + 0.35, inf.headZ, 0.52, 0.52, 0.3, '#f8fafc');
+          box(0, inf.headY - 0.02, inf.headZ + 0.5, 0.34, 0.52, 0.14, '#3a3330');               // big nose
+        }
+        if (nm === 'squirrel') {
+          ball(0, inf.bodyY + 0.8, -inf.bodyL / 2 - 0.35, 0.8, 1.35, 0.85, '#b45f28', -0.5, 0, 0); // huge tail
+          ball(0, inf.bodyY + 1.35, -inf.bodyL / 2 - 0.62, 0.55, 0.8, 0.6, '#c96f2e', -0.5, 0, 0);
+        }
+        if (nm === 'raccoon') {
+          ball(-0.2, inf.headY + 0.12, inf.headZ + 0.42, 0.36, 0.26, 0.12, '#2b2320');          // mask
+          ball(0.2, inf.headY + 0.12, inf.headZ + 0.42, 0.36, 0.26, 0.12, '#2b2320');
+        }
+        if (nm === 'beaver') {
+          box(0, 0.16, -inf.bodyL / 2 - 0.7, 1.15, 0.18, 1.55, '#6e5540', 0.08, 0, 0);         // flat paddle tail
+          box(0, inf.headY - 0.42, inf.headZ + 0.62, 0.32, 0.26, 0.1, '#ffffff');               // teeth
+        }
+        if (nm === 'moose') {
+          box(-0.68, inf.headY + 0.78, inf.headZ, 0.95, 0.6, 0.15, '#c9a06a', 0, 0.15, 0.35);   // palm antlers
+          box(0.68, inf.headY + 0.78, inf.headZ, 0.95, 0.6, 0.15, '#c9a06a', 0, -0.15, -0.35);
+          cone(-0.95, inf.headY + 1.15, inf.headZ, 0.13, 0.45, 0.13, '#c9a06a', 0, 0, 0.5);
+          cone(0.95, inf.headY + 1.15, inf.headZ, 0.13, 0.45, 0.13, '#c9a06a', 0, 0, -0.5);
+          ball(0, inf.headY - 0.62, inf.headZ + 0.35, 0.3, 0.45, 0.3, '#5d4630');               // dewlap bell
+        }
+        if (nm === 'llama' || nm === 'alpaca') {
+          for (var li2 = 0; li2 < 4; li2++) {
+            ball((li2 % 2 ? -0.26 : 0.26), bTop + 0.45 + li2 * 0.42, inf.bodyL / 2 + 0.02 + li2 * 0.1,
+                 0.58, 0.6, 0.58, '#f8f2e4');
+          }
+        }
+        if (nm === 'rat') {
+          ball(0, inf.headY - 0.12, inf.headZ + 0.72, 0.17, 0.15, 0.14, '#e8a0b5');             // pink nose
         }
         return;
       }
-      // by glyph (specific fish/bug/etc. recipes; generic bird/beast handled below)
       var g = ent && ent.glyph;
-      if (GLYPH[g]) { GLYPH[g](); return; }
-      if (NAMED[nm]) { NAMED[nm](nm); return; }
-      if (nm === 'lizard') { R.dinosaur(); return; }
-      if (nm === 'eagle' || nm === 'hawk' || nm === 'owl' || nm === 'raven' || nm === 'crow' ||
+      if (nm === 'eagle' || nm === 'hawk' || nm === 'owl' || nm === 'raven' || nm === 'crow' || nm === 'turkey' ||
           nm === 'robin' || nm === 'sparrow' || nm === 'pigeon' || nm === 'swallow') {
         var styles = {
           eagle: { body: '#6e4f2c', head: '#f5f1e6', wings: '#5d4630', beak: '#ffb03a', wingLen: 1.4, tailFan: 2 },
@@ -847,9 +1354,14 @@
           robin: { body: '#7a7f8a', belly: '#e8543a', wings: '#666b75', beak: '#ffb03a', wingLen: 1.0 },
           sparrow: { body: '#a88a68', belly: '#e8dcc4', wings: '#8f7554', beak: '#8a6a45', wingLen: 0.9 },
           pigeon: { body: '#9aa3ad', wings: '#7d8595', beak: '#e8543a', wingLen: 1.1 },
-          swallow: { body: '#2b3a67', belly: '#f5f1e6', wings: '#232f52', beak: '#ffb03a', wingLen: 1.3, tailLen: 1.35, tailFan: 2 }
+          swallow: { body: '#2b3a67', belly: '#f5f1e6', wings: '#232f52', beak: '#ffb03a', wingLen: 1.3, tailLen: 1.35, tailFan: 2 },
+          turkey: { body: '#8a6a45', belly: '#75582f', wings: '#6e5540', beak: '#4a4038', wingLen: 1.15, tailLen: 1.5, tailFan: 2 }
         };
         bird(styles[nm] || {});
+        if (nm === 'turkey') {
+          ball(0, 1.32, 1.02, 0.3, 0.45, 0.26, '#e5342b');                    // wattle
+          cone(0, 1.95, 1.0, 0.2, 0.55, 0.2, '#e8a0b5', 0.7, 0, 0);           // snood
+        }
         if (nm === 'owl') {
           ball(-0.24, 1.86, 1.02, 0.3, 0.3, 0.12, '#ffffff');                  // eye discs
           ball(0.24, 1.86, 1.02, 0.3, 0.3, 0.12, '#ffffff');
@@ -894,6 +1406,7 @@
         ball(0.14, 2.08, 0.42, 0.1, 0.12, 0.08, '#181818');
         return;
       }
+      if (GLYPH[g]) { GLYPH[g](nm); return; }
       if (g === 'bird') { bird({ body: '#4aa3e8', belly: '#bfe4ff', wings: '#3a86d0' }); return; }
       if (g === 'beast' || g === 'prey') { quadruped({ body: '#9a8a7a', belly: '#d8c9ae', ears: 'point', tail: 'down', snout: true }); return; }
       // locomotion fallback

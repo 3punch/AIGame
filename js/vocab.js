@@ -116,10 +116,10 @@
     salmon: P('water', 'flowing',  'flee',   false, 0.7, 'fish'),
     shark:  P('water', 'flowing',  'predator',false,1.2,'fish'),
     trout:  P('water', 'flowing',  'flee',   false, 0.6, 'fish'),
-    whale:  P('water', 'flowing',  'wander', false, 1.6, 'fish'),
-    dolphin:P('water', 'flowing',  'wander', false, 1.1, 'fish'),
-    eel:    P('water', 'flowing',  'flee',   false, 0.8, 'fish'),
-    kraken: P('water', 'flowing',  'predator',false,1.5,'fish'),
+    whale:  P('water', 'flowing',  'wander', false, 1.6, 'whale'),
+    dolphin:P('water', 'flowing',  'wander', false, 1.1, 'dolphin'),
+    eel:    P('water', 'flowing',  'flee',   false, 0.8, 'eel'),
+    kraken: P('water', 'flowing',  'predator',false,1.5,'octopus'),
 
     // Land beasts (predators)
     wolf:   P('',      'grounded', 'predator',true,  0.9, 'beast'),
@@ -256,9 +256,56 @@
     crab:   P('water', 'grounded', 'wander', true,  0.6, 'crab'),
     snail:  P('earth', 'grounded', 'wander', true,  0.35,'snail'),
     ladybug:P('','grounded','wander',true, 0.3,'bug'),
+    // Precision pack: short common words that must NOT fuzzy-match animals
+    rat:    P('',      'grounded', 'flee',   true,  0.45,'prey'),
+    bat:    P('air',   'flying',   'wander', true,  0.5, 'bat'),
+    hat:    P('',      'grounded', 'guard',  false, 0.6, 'hat'),
+    cap:    P('',      'grounded', 'guard',  false, 0.5, 'cap'),
+    egg:    P('earth', 'static',   'guard',  false, 0.5, 'egg'),
+    car:    P('earth', 'grounded', 'wander', false, 1.3, 'car'),
+    bus:    P('earth', 'grounded', 'wander', false, 1.8, 'car'),
+    truck:  P('earth', 'grounded', 'wander', false, 1.7, 'car'),
+    box:    P('earth', 'grounded', 'guard',  true,  0.8, 'box'),
+    beer:   P('water', 'grounded', 'guard',  false, 0.5, 'beer'),
+    ball:   P('',      'grounded', 'guard',  false, 0.7, 'ball'),
+    chair:  P('earth', 'static',   'guard',  true,  0.9, 'chair'),
+    table:  P('earth', 'static',   'guard',  true,  1.1, 'table'),
+    train:  P('earth', 'grounded', 'wander', false, 1.9, 'train'),
+    airplane:P('air',  'flying',   'wander', false, 1.5, 'plane'),
+    plane:  P('air',   'flying',   'wander', false, 1.5, 'plane'),
+    rocket: P('air',   'flying',   'wander', false, 1.4, 'rocket'),
+    helicopter:P('air','flying',   'wander', false, 1.3, 'helicopter'),
+    volcano:P('fire',  'static',   'spread', false, 2.2, 'volcano'),
+    island: P('earth', 'static',   'guard',  false, 2.0, 'island'),
+    bridge: P('earth', 'static',   'guard',  false, 1.8, 'bridge'),
+
+    // More creatures that used to resolve to the wrong model
+    seal:   P('water', 'flowing',  'wander', true,  0.9, 'seal'),
+    ostrich:P('',      'grounded', 'flee',   true,  1.3, 'ostrich'),
+    flamingo:P('water','flowing',  'wander', true,  1.1, 'flamingo'),
+    peacock:P('air',   'grounded', 'wander', true,  1.0, 'peacock'),
+    camel:  P('earth', 'grounded', 'wander', true,  1.6, 'beast'),
+    buffalo:P('earth', 'grounded', 'wander', true,  1.5, 'beast'),
+    bison:  P('earth', 'grounded', 'wander', true,  1.5, 'beast'),
+    rhino:  P('earth', 'grounded', 'wander', true,  1.6, 'beast'),
+    gorilla:P('',      'grounded', 'wander', true,  1.3, 'beast'),
+    koala:  P('earth', 'grounded', 'wander', true,  0.8, 'beast'),
+    hedgehog:P('earth','grounded', 'flee',   true,  0.45,'hedgehog'),
+    squirrel:P('earth','grounded', 'flee',   true,  0.45,'beast'),
+    raccoon:P('',      'grounded', 'wander', true,  0.8, 'beast'),
+    otter:  P('water', 'flowing',  'wander', true,  0.8, 'otter'),
+    beaver: P('water', 'flowing',  'wander', true,  0.9, 'beast'),
+    moose:  P('earth', 'grounded', 'wander', true,  1.6, 'beast'),
+    donkey: P('',      'grounded', 'wander', true,  1.1, 'beast'),
+    llama:  P('earth', 'grounded', 'wander', true,  1.2, 'beast'),
+    alpaca: P('earth', 'grounded', 'wander', true,  1.0, 'beast'),
+    turkey: P('earth', 'grounded', 'wander', true,  1.0, 'bird'),
+
     house:  P('earth', 'static',   'guard',  true,  1.8, 'house'),
     castle: P('earth', 'static',   'guard',  false, 2.2, 'house'),
-    home:   P('earth', 'static',   'guard',  true,  1.8, 'house')
+    home:   P('earth', 'static',   'guard',  true,  1.8, 'house'),
+    night:  P('',      'flying',   'wander', false, 1.0, 'star'),
+    day:    P('air',   'flying',   'wander', false, 1.0, 'star')
   };
 
   // Words that, alone, are pure elemental material.
@@ -401,7 +448,16 @@
     'هوا':'air','باد':'wind','آسمان':'sky','ابر':'cloud','مه':'mist','ستاره':'star','ماه':'moon',
     'خورشید':'sun','خانه':'house','قلعه':'castle','برج':'tower','دیوار':'wall','مجسمه':'statue',
     'شمشیر':'sword','سپر':'shield','کلید':'key','قایق':'boat','کشتی':'ship',
-    'روح':'ghost','فرشته':'angel','شیطان':'demon','خدا':'god','رویا':'dream'
+    'روح':'ghost','فرشته':'angel','شیطان':'demon','خدا':'god','رویا':'dream',
+    'خفاش':'bat','فک':'seal','فوک':'seal','شتر':'camel','گاومیش':'buffalo',
+    'کرگدن':'rhino','گوریل':'gorilla','کوالا':'koala','خارپشت':'hedgehog',
+    'سنجاب':'squirrel','راکون':'raccoon','سمور':'otter','سگ آبی':'beaver',
+    'گوزن شمالی':'moose','خر':'donkey','لاما':'llama','بوقلمون':'turkey',
+    'شترمرغ':'ostrich','فلامینگو':'flamingo','طاووس':'peacock','موش صحرایی':'rat',
+    'ماشین':'car','اتوبوس':'bus','کامیون':'truck','قطار':'train','هواپیما':'airplane',
+    'موشک':'rocket','هلیکوپتر':'helicopter','توپ':'ball','کلاه':'hat','جعبه':'box',
+    'صندلی':'chair','میز':'table','آتشفشان':'volcano','جزیره':'island','پل':'bridge',
+    'بارون':'rain','تگرگ':'rain','آفتابی':'sun','سیل':'flood','شب':'night','روز':'day'
   };
 
   // Main resolver.
@@ -430,7 +486,8 @@
       var d = lev(w, k);
       if (d < bestD) { bestD = d; best = k; }
     }
-    if ((bestD <= 2 && w.length > 3) || (bestD <= 1 && w.length >= 3)) return bundle(best, PRESETS[best]);
+    var maxD = w.length >= 7 ? 2 : 1;   // short words need near-exact matches
+    if (bestD <= maxD && w.length >= 3) return bundle(best, PRESETS[best]);
 
     return heuristic(w);
   }

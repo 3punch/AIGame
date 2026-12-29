@@ -37,7 +37,8 @@
       if (ev.key === 'Enter') {
         var text = input.value.trim();
         if (!text) return;
-        world.spawnWord(text);
+        var res = world.spawnWord(text);
+        if (res && res.msg) showToast(res.msg);
         input.value = '';
         updateHint();
       } else if (ev.key === 'Escape') {
@@ -72,7 +73,9 @@
     });
     var btnView = byId('btn-view');
     if (btnView) btnView.addEventListener('click', function () {
-      renderer.azimuth = 0.85; renderer.elevation = 0.62; renderer.radius = 82;
+      renderer.azimuth = 0.85; renderer.elevation = 0.62;
+      renderer.radius = world.SIZE * 1.25;
+      renderer.target.x = world.SIZE / 2; renderer.target.z = world.SIZE / 2;
       bumpInteract();
       showToast('Camera reset.');
     });
@@ -114,7 +117,7 @@
         var pts = Array.from(pointers.values());
         var nd = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
         if (pinchDist > 0 && nd > 0) {
-          renderer.radius = clampNum(renderer.radius * (pinchDist / nd), 34, 150);
+          renderer.radius = clampNum(renderer.radius * (pinchDist / nd), 34, 340);
         }
         pinchDist = nd;
         dragDist += 10;
@@ -136,7 +139,7 @@
     canvas.addEventListener('pointercancel', endPointer);
     canvas.addEventListener('wheel', function (ev) {
       ev.preventDefault();
-      renderer.radius = clampNum(renderer.radius * (ev.deltaY > 0 ? 1.09 : 0.92), 34, 150);
+      renderer.radius = clampNum(renderer.radius * (ev.deltaY > 0 ? 1.09 : 0.92), 34, 340);
       bumpInteract();
     }, { passive: false });
 
@@ -199,7 +202,7 @@
     function normV(v) { var l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; }
     function updateHint() {
       var c = world.countFireWater();
-      hint.textContent = world.entities.length + ' beings · ' + c.fire + ' fire · ' + c.water + ' water cells';
+      hint.textContent = world.entities.length + ' beings · ' + c.fire + ' fire · ' + c.water + ' water cells' + world.weatherLabel();
     }
     function showToast(msg) {
       toast.textContent = msg;
