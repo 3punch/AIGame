@@ -39,6 +39,7 @@
         if (!text) return;
         var res = world.spawnWord(text);
         if (res && res.msg) showToast(res.msg);
+        else if (res && res.fa) showToast('✦ ' + res.fa + '!');
         input.value = '';
         updateHint();
       } else if (ev.key === 'Escape') {

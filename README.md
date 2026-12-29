@@ -79,3 +79,40 @@ Typing `lake` («دریاچه») or `sea` («دریا») digs a real pond in the
 right where you speak it and fills it with water, instead of raining
 material down. Earthquakes, dug ponds and map growth are all saved and
 shared with the world.
+
+## Famous characters
+
+The resolver now understands celebrities — type their name (English,
+فارسی, or even two words like «بن تن» / «مرد عنکبوتی», which resolve as
+*one person*, never a fusion) and they walk in wearing their famous
+outfit: Shrek (شرک) with his antenna ears and belly, Ben 10 (بن تن)
+with the glowing Omnitrix on his wrist, Spider-Man, Batman's cape,
+Superman flying with fist-first hero pose, Pikachu with lightning
+tail, Mario & Luigi, Sonic, SpongeBob, Harry Potter with glasses and
+scar, Godzilla vs King Kong, and Ben's aliens Heatblast, Four Arms,
+XLR8, Ghostfreak and Diamondhead.
+
+Input is forgiving about keyboards: Arabic ي/ك, the ZWNJ in «بن‌تن»,
+Persian digits in «بن۱۰», and spellings like «بطمن» all resolve to the
+same person. When a character is summoned a toast announces them
+(«✦ شرک!»), and they survive save/share links like any other being.
+
+## Building anything (compositional creatures)
+
+Beyond the named vocabulary, `Vocab.describe()` decomposes **any**
+typed word or phrase into a creature spec — body plan, palette,
+horns/antlers, wings, tail, crest, spikes, mane, fangs, tusks, trunk,
+beak, antennae, shell, scales, whiskers, beard, extra heads/eyes,
+accessories (crown, hat, cape, sword, gem, scarf), size and material —
+from ~400 English/Persian meaning fragments (`horn`, «شاخ», `wing`,
+«بال», `golden`, «طلایی», `giant`, «غول», counts like «سه سر» /
+"three-headed"). `Game.Models` then assembles the model with a
+universal `R.creature` builder over seven body plans, so combinations
+nobody listed still work: «اسب بالدار» is a flying horse, «مار آتشین»
+is a serpent with flame cones, «گربه سه‌سر» has three cat heads.
+
+Whole-word seeds cover the classics (unicorn, pegasus, griffin,
+hydra, snowman…). Words with no known fragments at all get a seeded
+*procedural* creature: the same invented word («glorpax») always
+builds the same being, and different words build different ones.
+Described creatures persist their spec in saves and share links.
