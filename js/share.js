@@ -6,7 +6,7 @@
 (function (global) {
   'use strict';
 
-  var KEY = 'aigame_world_v1';
+  var KEY = 'aigame_world_v2';
 
   function b64encode(str) {
     return btoa(unescape(encodeURIComponent(str)));

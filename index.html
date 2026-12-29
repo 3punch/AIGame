@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>AIGame — a little god</title>
+<title>AIGame — a little god in 3D</title>
 <meta name="description" content="Type a word. It appears in a living world and keeps going on its own. Fully local, works offline.">
 <link rel="stylesheet" href="css/style.css">
 </head>
@@ -14,11 +14,14 @@
 <!-- quiet wordmark, top-left. The world is the thing; this just names it. -->
 <header class="wordmark" aria-hidden="true">
   <span class="wm-star">✦</span> AIGAME
-  <span class="wm-sub">a little god</span>
+  <span class="wm-sub">a little god · in 3d</span>
 </header>
 
 <!-- the four elements, bottom-left above the dock -->
 <aside id="legend" class="legend" aria-label="Element legend"></aside>
+
+<!-- camera hint, top-right -->
+<div class="cam-hint" aria-hidden="true">drag to orbit · scroll / pinch to zoom · click a being to remove it</div>
 
 <!-- toast -->
 <div id="toast" class="toast" role="status"></div>
@@ -28,7 +31,7 @@
   <div class="dock-line">
     <label class="prompt" for="cmd">god&nbsp;›</label>
     <input id="cmd" type="text" autocomplete="off" autocapitalize="none" spellcheck="false"
-           placeholder="speak a word…  wolf · fire · stone bird" autofocus>
+           placeholder="speak a word… duck · اردک · wolf · stone bird" autofocus>
   </div>
   <div class="dock-sub">
     <span id="hint">the world is listening</span>
@@ -38,6 +41,7 @@
       <button id="btn-save" type="button" title="Save this world in this browser">save</button>
       <button id="btn-share" type="button" title="Copy a link that opens this world as a friend's own copy">share</button>
       <button id="btn-reset" type="button" title="Fresh blank world, new land">reset</button>
+      <button id="btn-view" type="button" title="Reset the camera view">view</button>
       <button id="btn-help" type="button" title="How to play god">help</button>
     </span>
   </div>
@@ -48,32 +52,40 @@
   <div class="help-card">
     <button id="help-close" type="button" class="help-x" aria-label="Close help">✕</button>
     <h1 id="help-title">✦ how to be god</h1>
-    <p>Type a word below and press <b>Enter</b>. The thing appears in the world
-       with traits from a bundled local vocabulary (near-misses resolve
-       fuzzily), then it lives by its instincts. Everything runs in your
-       browser — no network, no AI service, nothing to download.</p>
+    <p>Type a word below and press <b>Enter</b> — English or فارسی. The thing
+       appears in this blocky 3D world as a creature you can recognise
+       (type <i>duck</i> or «اردک» and a yellow duck with an orange beak
+       waddles in), with traits from a bundled local vocabulary
+       (near-misses resolve fuzzily). Everything runs in your browser —
+       no network, no AI service, nothing to download.</p>
     <ul>
-      <li><b>One word</b> — a creature or object. <i>wolf, tree, boulder, storm…</i></li>
+      <li><b>Look around:</b> drag to orbit, scroll or pinch to zoom,
+          <b>view</b> resets the camera. Left alone, the camera slowly
+          circles the world on its own.</li>
+      <li><b>One word</b> — a creature or object: <i>duck, chicken, wolf,
+          elephant, tree, house…</i> or «سگ» «گربه» «درخت».</li>
       <li><b>Two words fuse</b> into one being carrying traits from both:
-          <i>stone bird</i> becomes a flying boulder that settles on cliffs;
-          <i>fire wolf</i> hunts while burning; <i>water tree</i> is a teal,
-          flowing thing that douses flames.</li>
-      <li><b>fire &amp; water</b> poured alone become raw material: fire spreads
-          and burns, water flows downhill and floods the low ground.
+          <i>stone bird</i> becomes a flying boulder that settles on the
+          highest peak; <i>fire wolf</i> hunts while burning;
+          <i>water tree</i> is a teal, flowing thing that douses flames.</li>
+      <li><b>fire &amp; water</b> poured alone become raw material: fire
+          spreads across the grass and burns, water flows downhill and
+          floods the basin where the fish and ducks swim.
           Where they meet — steam, sparks, a little fight.</li>
-      <li><b>Click a being</b> to pluck it out of the world.
-          <b>undo</b> takes back your last word; <b>clear</b> empties the scene
-          but keeps this land; <b>reset</b> births a fresh world entirely.</li>
+      <li><b>Click a being</b> (without dragging) to pluck it out.
+          <b>undo</b> takes back your last word; <b>clear</b> empties the
+          scene but keeps this land; <b>reset</b> births a fresh world.</li>
       <li><b>save</b> keeps this world in your browser. <b>share</b> copies a
           link encoding the whole world — a friend opens it as their own
           copy to poke at. No accounts, no live co-play.</li>
     </ul>
-    <p class="try">try: <i>fire</i> · <i>water</i> · <i>wolf</i> · <i>deer</i> · <i>tree</i> ·
-       <i>stone bird</i> · <i>fire tree</i> · <i>shark</i></p>
+    <p class="try">try: <i>duck</i> · <i>اردک</i> · <i>fire</i> · <i>water</i> · <i>wolf</i> ·
+       <i>stone bird</i> · <i>dragon</i> · <i>house</i></p>
   </div>
 </div>
 
 <script src="js/vocab.js"></script>
+<script src="js/models.js"></script>
 <script src="js/world.js"></script>
 <script src="js/render.js"></script>
 <script src="js/share.js"></script>

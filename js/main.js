@@ -1,6 +1,7 @@
 /* ===========================================================================
- * main.js  —  Wires the god-command input to the world, runs the loop, and
- * handles save / share / reset / undo / clear. No external dependencies.
+ * main.js  —  Wires the god-command input to the 3D world, runs the loop,
+ * handles save / share / reset / undo / clear, and the orbit camera
+ * (drag to rotate, wheel/pinch to zoom, click a being to pluck it).
  * ========================================================================= */
 (function (global) {
   'use strict';
@@ -69,6 +70,12 @@
       copyText(link);
       showToast('Share link copied — send it to a friend.');
     });
+    var btnView = byId('btn-view');
+    if (btnView) btnView.addEventListener('click', function () {
+      renderer.azimuth = 0.85; renderer.elevation = 0.62; renderer.radius = 82;
+      bumpInteract();
+      showToast('Camera reset.');
+    });
     byId('btn-help').addEventListener('click', function () {
       help.classList.toggle('hidden');
     });
@@ -76,20 +83,108 @@
       help.classList.add('hidden');
     });
 
-    // ---- click a being to remove it (god plucking) ----
-    canvas.addEventListener('click', function (ev) {
-      var rect = canvas.getBoundingClientRect();
-      var w = renderer.screenToWorld(ev.clientX - rect.left, ev.clientY - rect.top);
-      if (world.removeAt(w.x, w.y)) updateHint();
+    // ---- orbit camera: drag / wheel / pinch; click (no drag) plucks a being ----
+    var pointers = new Map();
+    var dragDist = 0, downTime = 0, pinchDist = 0;
+    var lastInteract = 0;
+    function bumpInteract() { lastInteract = performance.now(); }
+
+    canvas.addEventListener('pointerdown', function (ev) {
+      canvas.setPointerCapture(ev.pointerId);
+      pointers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+      if (pointers.size === 1) {
+        dragDist = 0; downTime = performance.now();
+        canvas.classList.add('dragging');
+      } else if (pointers.size === 2) {
+        var pts = Array.from(pointers.values());
+        pinchDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+      }
+      bumpInteract();
     });
+    canvas.addEventListener('pointermove', function (ev) {
+      if (!pointers.has(ev.pointerId)) return;
+      var prev = pointers.get(ev.pointerId);
+      var dx = ev.clientX - prev.x, dy = ev.clientY - prev.y;
+      pointers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+      if (pointers.size === 1) {
+        dragDist += Math.abs(dx) + Math.abs(dy);
+        renderer.azimuth -= dx * 0.005;
+        renderer.elevation = clampNum(renderer.elevation + dy * 0.0032, 0.14, 1.25);
+      } else if (pointers.size === 2) {
+        var pts = Array.from(pointers.values());
+        var nd = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+        if (pinchDist > 0 && nd > 0) {
+          renderer.radius = clampNum(renderer.radius * (pinchDist / nd), 34, 150);
+        }
+        pinchDist = nd;
+        dragDist += 10;
+      }
+      bumpInteract();
+    });
+    function endPointer(ev) {
+      var wasSingle = pointers.size === 1;
+      pointers.delete(ev.pointerId);
+      if (pointers.size === 0) canvas.classList.remove('dragging');
+      // a tap/click without dragging = god plucking a being
+      if (wasSingle && dragDist < 7 && performance.now() - downTime < 500) {
+        var rect = canvas.getBoundingClientRect();
+        pickAt(ev.clientX - rect.left, ev.clientY - rect.top);
+      }
+      bumpInteract();
+    }
+    canvas.addEventListener('pointerup', endPointer);
+    canvas.addEventListener('pointercancel', endPointer);
+    canvas.addEventListener('wheel', function (ev) {
+      ev.preventDefault();
+      renderer.radius = clampNum(renderer.radius * (ev.deltaY > 0 ? 1.09 : 0.92), 34, 150);
+      bumpInteract();
+    }, { passive: false });
+
+    function pickAt(px, py) {
+      // 1) nearest being by screen distance
+      var best = null, bestD = 1e9;
+      for (var i = 0; i < world.entities.length; i++) {
+        var e = world.entities[i];
+        var pr = renderer.project(e.x, e.y + 1.3, e.z);
+        if (!pr) continue;
+        var d = Math.hypot(pr.x - px, pr.y - py);
+        var thresh = Math.max(38, 34 * (e.size || 1));
+        if (d < thresh && d < bestD) { bestD = d; best = e; }
+      }
+      if (best) {
+        best.dead = true;
+        world.flashAt(best.x, best.y + 1.5, best.z, best.size * 2);
+        updateHint();
+        showToast('Plucked the ' + best.name + ' out of the world.');
+        return;
+      }
+      // 2) ray-march to the terrain, remove whatever being is near that point
+      var nx = (px - renderer.vw / 2) / renderer.focal;
+      var ny = -((py - (renderer.vh / 2 - renderer.vh * 0.04)) / renderer.focal);
+      var dir = normV([
+        renderer.fwd[0] + renderer.right[0] * nx + renderer.up2[0] * ny,
+        renderer.fwd[1] + renderer.right[1] * nx + renderer.up2[1] * ny,
+        renderer.fwd[2] + renderer.right[2] * nx + renderer.up2[2] * ny
+      ]);
+      var o = renderer.camPos;
+      for (var t = 1; t < 240; t += 1.2) {
+        var x = o[0] + dir[0] * t, y = o[1] + dir[1] * t, z = o[2] + dir[2] * t;
+        if (x < 0 || x > world.SIZE || z < 0 || z > world.SIZE) continue;
+        if (y <= world.heightAt(x, z) + 0.3) {
+          if (world.removeNear(x, z)) updateHint();
+          break;
+        }
+      }
+    }
 
     window.addEventListener('resize', function () { renderer.resize(); });
 
-    // ---- animation loop ----
+    // ---- animation loop (slow auto-orbit when idle) ----
     var last = performance.now();
     function frame(now) {
       var dt = Math.min(0.05, (now - last) / 1000);
       last = now;
+      if (now - lastInteract > 4500) renderer.azimuth += dt * 0.045;
       world.tick(dt);
       renderer.draw(world, dt);
       requestAnimationFrame(frame);
@@ -100,13 +195,11 @@
     setInterval(updateHint, 1500);
 
     // ---- helpers ----
+    function clampNum(v, a, b) { return v < a ? a : (v > b ? b : v); }
+    function normV(v) { var l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; }
     function updateHint() {
-      hint.textContent = world.entities.length + ' beings · ' + countMaterial() + ' fire/water cells';
-    }
-    function countMaterial() {
-      var c = 0, m = world.mat;
-      for (var i = 0; i < m.length; i++) if (m[i] !== 0) c++;
-      return c;
+      var c = world.countFireWater();
+      hint.textContent = world.entities.length + ' beings · ' + c.fire + ' fire · ' + c.water + ' water cells';
     }
     function showToast(msg) {
       toast.textContent = msg;
@@ -117,7 +210,7 @@
     function buildLegend() {
       var items = [
         ['fire', 'ember orange', 'spreads &amp; burns'],
-        ['water', 'sea teal', 'flows &amp; floods low ground'],
+        ['water', 'sea blue', 'flows &amp; floods low ground'],
         ['earth', 'stone grey', 'sits &amp; blocks'],
         ['air', 'violet', 'drifts above the ground']
       ];
@@ -129,19 +222,19 @@
       legend.innerHTML = html;
     }
     function colorOf(el) {
-      return { fire: 'rgb(255,106,43)', water: 'rgb(31,200,192)', earth: 'rgb(138,143,156)', air: 'rgb(155,107,255)' }[el];
+      return { fire: 'rgb(255,106,43)', water: 'rgb(46,168,224)', earth: 'rgb(138,143,156)', air: 'rgb(155,107,255)' }[el];
     }
     function byId(id) { return document.getElementById(id); }
     function copyText(t) {
       if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(t).catch(fallbackCopy);
+        navigator.clipboard.writeText(t).catch(function () { fallbackCopy(t); });
       } else fallbackCopy(t);
     }
     function fallbackCopy(t) {
       var ta = document.createElement('textarea');
       ta.value = t; ta.style.position = 'fixed'; ta.style.opacity = '0';
       document.body.appendChild(ta); ta.select();
-      try { document.execCommand('copy'); } catch (e) {}
+      try { document.execCommand('copy'); } catch (e) { /* clipboard unavailable */ }
       document.body.removeChild(ta);
     }
   });

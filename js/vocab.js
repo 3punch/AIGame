@@ -229,7 +229,36 @@
     demon:  P('fire',  'flying',   'predator',true, 1.1, 'beast'),
     ghost:  P('air',   'flying',   'wander', true,  0.7, 'cloud'),
     time:   P('air',   'flying',   'wander', false, 0.9, 'star'),
-    unicorn:P('air',   'flying',   'wander', true,  1.1, 'beast')
+    unicorn:P('air',   'flying',   'wander', true,  1.1, 'beast'),
+
+    // Farm & pond favourites (recognizable 3D models)
+    duck:   P('water', 'flowing',  'wander', true,  0.55,'duck'),
+    duckling:P('water','flowing',  'wander', true,  0.35,'duck'),
+    chicken:P('earth', 'grounded', 'wander', true,  0.5, 'chicken'),
+    hen:    P('earth', 'grounded', 'wander', true,  0.5, 'chicken'),
+    rooster:P('earth', 'grounded', 'wander', true,  0.6, 'chicken'),
+    goose:  P('water', 'flowing',  'wander', true,  0.7, 'duck'),
+    swan:   P('water', 'flowing',  'wander', true,  0.8, 'duck'),
+    pig:    P('earth', 'grounded', 'wander', true,  0.9, 'pig'),
+    frog:   P('water', 'flowing',  'flee',   true,  0.45,'frog'),
+    toad:   P('earth', 'grounded', 'flee',   true,  0.45,'frog'),
+    elephant:P('earth','grounded', 'wander', true,  1.8, 'elephant'),
+    giraffe:P('earth', 'grounded', 'wander', true,  1.7, 'giraffe'),
+    zebra:  P('',      'grounded', 'flee',   true,  1.1, 'zebra'),
+    monkey: P('earth', 'grounded', 'wander', true,  0.8, 'monkey'),
+    penguin:P('water', 'flowing',  'wander', true,  0.8, 'penguin'),
+    kangaroo:P('earth','grounded', 'flee',   true,  1.0, 'kangaroo'),
+    panda:  P('',      'grounded', 'wander', true,  1.1, 'panda'),
+    hippo:  P('water', 'flowing',  'wander', true,  1.4, 'hippo'),
+    crocodile:P('',    'grounded', 'predator',true,1.5, 'crocodile'),
+    alligator:P('','grounded',    'predator',true, 1.5, 'crocodile'),
+    octopus:P('water', 'flowing',  'predator',false,1.0,'octopus'),
+    crab:   P('water', 'grounded', 'wander', true,  0.6, 'crab'),
+    snail:  P('earth', 'grounded', 'wander', true,  0.35,'snail'),
+    ladybug:P('','grounded','wander',true, 0.3,'bug'),
+    house:  P('earth', 'static',   'guard',  true,  1.8, 'house'),
+    castle: P('earth', 'static',   'guard',  false, 2.2, 'house'),
+    home:   P('earth', 'static',   'guard',  true,  1.8, 'house')
   };
 
   // Words that, alone, are pure elemental material.
@@ -239,7 +268,7 @@
     pond: 1, puddle: 1, dew: 1
   };
 
-  function clean(w) { return (w || '').toLowerCase().replace(/[^a-z]/g, ''); }
+  function clean(w) { return (w || '').toLowerCase().replace(/[^a-z\u0600-\u06FF]/g, ''); }
 
   // Levenshtein distance for fuzzy matching.
   function lev(a, b) {
@@ -284,7 +313,7 @@
     var material = PURe(w) && elements.length === 1;
     var locomotion = 'grounded';
     if (/bird|fly|wing|sky|cloud|wisp|ghost|fae|fairy|sprite|angel|bat/.test(w)) locomotion = 'flying';
-    else if (/fish|swim|aqu|tide|whale|shark/.test(w)) locomotion = 'flowing';
+    else if (/fish|duck|swan|goose|swim|aqu|tide|whale|shark|frog|penguin/.test(w)) locomotion = 'flowing';
     else if (/tree|plant|rock|stone|statue|mount|wall|pillar|crystal|gem|tower|house|building/.test(w)) locomotion = 'static';
 
     var flammable = /wood|tree|plant|leaf|paper|grass|hay|cotton|fabric|feather|fur|flower|moss|vine|fern/.test(w);
@@ -350,9 +379,37 @@
     return rgbToCss([(a[0] + b[0]) >> 1, (a[1] + b[1]) >> 1, (a[2] + b[2]) >> 1]);
   }
 
+  // Persian aliases -> canonical English words.
+  // Typing «اردک» brings a duck; «سنگ پرنده» fuses in Persian too.
+  var ALIASES = {
+    'اردک':'duck','جوجه اردک':'duckling','مرغ':'chicken','خروس':'rooster','جوجه':'chicken',
+    'غاز':'goose','قو':'swan','خوک':'pig','قورباغه':'frog','وزغ':'toad',
+    'فیل':'elephant','زرافه':'giraffe','گورخر':'zebra','میمون':'monkey',
+    'پنگوئن':'penguin','کانگورو':'kangaroo','پاندا':'panda','اسب آبی':'hippo',
+    'تمساح':'crocodile','اختاپوس':'octopus','خرچنگ':'crab','حلزون':'snail',
+    'سگ':'dog','گربه':'cat','گرگ':'wolf','روباه':'fox','شیر':'lion','ببر':'tiger','خرس':'bear',
+    'آهو':'deer','گوزن':'deer','خرگوش':'rabbit','موش':'mouse','گوسفند':'sheep','بز':'goat',
+    'اسب':'horse','گاو':'cow','گراز':'boar','مار':'snake','مارمولک':'lizard','لاکپشت':'turtle',
+    'اژدها':'dragon','دایناسور':'dinosaur','ماهی':'fish','کوسه':'shark','نهنگ':'whale',
+    'دلفین':'dolphin','پرنده':'bird','عقاب':'eagle','شاهین':'hawk','کلاغ':'raven','کبوتر':'pigeon',
+    'جغد':'owl','گنجشک':'sparrow','زنبور':'bee','پروانه':'butterfly','مورچه':'ant','عنکبوت':'spider',
+    'درخت':'tree','بلوط':'oak','کاج':'pine','نخل':'palm','بوته':'bush','گل':'flower',
+    'سنگ':'stone','قلوه سنگ':'boulder','کوه':'mountain','صخره':'cliff','شن':'sand','خاک':'dirt',
+    'کریستال':'crystal','الماس':'gem','طلا':'gold','آهن':'iron',
+    'آتش':'fire','شعله':'flame','آب':'water','دریا':'sea','اقیانوس':'ocean','رودخانه':'river',
+    'دریاچه':'lake','باران':'rain','موج':'wave','سیل':'flood','یخ':'ice','برکه':'pond',
+    'هوا':'air','باد':'wind','آسمان':'sky','ابر':'cloud','مه':'mist','ستاره':'star','ماه':'moon',
+    'خورشید':'sun','خانه':'house','قلعه':'castle','برج':'tower','دیوار':'wall','مجسمه':'statue',
+    'شمشیر':'sword','سپر':'shield','کلید':'key','قایق':'boat','کشتی':'ship',
+    'روح':'ghost','فرشته':'angel','شیطان':'demon','خدا':'god','رویا':'dream'
+  };
+
   // Main resolver.
   function get(raw) {
-    var w = clean(raw);
+    var rawTrim = (raw || '').trim();
+    if (ALIASES[rawTrim]) rawTrim = ALIASES[rawTrim];
+    var w = clean(rawTrim);
+    if (ALIASES[w]) w = ALIASES[w];
     if (!w) return null;
     if (PRESETS[w]) return bundle(w, PRESETS[w]);
 
@@ -383,7 +440,7 @@
     merge: merge,
     colorFor: colorFor,
     ELEMENT_RGB: ELEMENT_RGB,
-    hasWord: function (w) { return !!PRESETS[clean(w)]; },
+    hasWord: function (w) { return !!PRESETS[clean(w)] || !!ALIASES[(w || '').trim()]; },
     wordCount: function () { var n = 0; for (var k in PRESETS) if (PRESETS.hasOwnProperty(k)) n++; return n; }
   };
 })(window);
