@@ -366,8 +366,36 @@
     var env = this.tryEnvCommand(text);
     if (env) return env;
 
+    // Famous multi-word names («بن تن», «مرد عنکبوتی») resolve as people,
+    // never as a fusion of their separate words.
+    var phrase = global.Vocab.resolvePhrase(text);
+    if (phrase) {
+      var prec = { entities: [], changes: [], heightsBackup: null };
+      var pphr = this.spawnPoint(phrase);
+      var ephr = this.addEntity(phrase, pphr.x, pphr.z, prec);
+      this.spawnHistory.push(prec);
+      this.flashAt(ephr.x, ephr.y + 1.5, ephr.z, 2.5);
+      return ephr;
+    }
+
     var words = text.trim().toLowerCase().split(/\s+/).filter(Boolean);
     if (words.length === 0) return null;
+
+    // General path: if any word is not a known preset, compose a creature
+    // from meaning fragments (describe) instead of fuzzy/fusion guessing.
+    var allKnown = words.every(function (wd) { return !!global.Vocab.get(wd, true); });
+    if (!allKnown || global.Vocab.hasWhole(text)) {
+      var described = global.Vocab.describe(text);
+      if (described) {
+        var drec = { entities: [], changes: [], heightsBackup: null };
+        var dp = this.spawnPoint(described);
+        var de = this.addEntity(described, dp.x, dp.z, drec);
+        this.spawnHistory.push(drec);
+        this.flashAt(de.x, de.y + 1.5, de.z, 2.5);
+        return de;
+      }
+    }
+
     var t = global.Vocab.get(words[0]);
     if (!t) return null;
     var record = { entities: [], changes: [], heightsBackup: null };
@@ -432,7 +460,7 @@
     if (t.locomotion === 'flying') y += 7;
     if (t.locomotion === 'rising') y += 10;
     var fireLife = Infinity;
-    if (t.elements.indexOf('fire') >= 0 && t.name !== 'volcano') fireLife = t.size > 1.1 ? 2400 : 900;
+    if (t.elements.indexOf('fire') >= 0 && t.name !== 'volcano' && t.name !== 'heatblast') fireLife = t.size > 1.1 ? 2400 : 900;
     var e = {
       id: this.idCounter++,
       name: t.name,
@@ -442,6 +470,8 @@
       behavior: t.behavior,
       size: t.size,
       glyph: t.glyph,
+      fa: t.fa || null,
+      spec: t.spec || null,
       color: t.color,
       x: x, y: y, z: z,
       heading: Math.random() * Math.PI * 2,
@@ -965,7 +995,7 @@
     var ents = this.entities.map(function (e) {
       return { n: e.name, x: +e.x.toFixed(2), z: +e.z.toFixed(2), h: +e.heading.toFixed(2),
                e: e.elements, l: e.locomotion, f: e.flammable ? 1 : 0, b: e.behavior,
-               s: e.size, g: e.glyph, c: e.color };
+               s: e.size, g: e.glyph, c: e.color, sp: e.spec || undefined };
     });
     return { v: 2, seed: this.seed, gw: this.GW, gz: this.GZ, hgt: hgt,
              basin: { x: Math.round(this.basin.x * 10) / 10, z: Math.round(this.basin.z * 10) / 10 },
@@ -998,7 +1028,7 @@
     var self = this;
     (data.ents || []).forEach(function (d) {
       var t = { name: d.n, elements: d.e, locomotion: d.l, flammable: !!d.f,
-                behavior: d.b, size: d.s, glyph: d.g, material: false, color: d.c };
+                behavior: d.b, size: d.s, glyph: d.g, material: false, color: d.c, spec: d.sp || null };
       var e = self.addEntity(t, clamp(d.x, 1, self.SIZE - 1), clamp(d.z, 1, self.SIZE - 1), null);
       e.heading = d.h || 0;
     });

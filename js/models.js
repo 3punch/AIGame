@@ -982,6 +982,1018 @@
     };
 
     // ---- plants & stone -----------------------------------------------------
+
+    // ---- generic blocky humanoid (people & famous characters) --------------
+    // Landmarks (local units, ground=0): hips .72, chest 1.06, shoulders 1.34,
+    // head centre 1.72 (top ~1.98), hands ~.68. Character extras anchor here.
+    R.humanoid = function (o) {
+      o = o || {};
+      var skin = o.skin || '#f2c9a0';
+      var shirtC = o.shirt || '#c95f3a';
+      var pantsC = o.pants || '#3a4a6b';
+      var shoeC = o.shoes || '#4a3626';
+      var hairC = o.hairC || '#4a3421';
+      var bulk = o.bulk || 1;
+      var hs = o.headScale || 1;
+      var swing = moving ? Math.sin(gait) * 0.45 : 0;
+      var bounce = (moving && !flying) ? Math.abs(Math.sin(gait)) * 0.06 : 0;
+      var armRxBase = o.armPose === 'hero' ? -1.5 : (o.armPose === 'down' ? 0.45 : 0);
+      var lx = 0.17 * bulk, ax = 0.34 * bulk + 0.1;
+      var s, sw;
+      for (s = -1; s <= 1; s += 2) {   // legs + shoes, swinging with gait
+        sw = (s < 0 ? swing : -swing);
+        box(s * lx, 0.37, 0, 0.25 * bulk, 0.74, 0.29, o.legs || pantsC, sw, 0, 0);
+        box(s * lx, 0.08, 0.07 + sw * 0.22, 0.27 * bulk, 0.16, 0.42, shoeC, sw, 0, 0);
+      }
+      if (o.skirt) box(0, 0.8, 0, (0.95 + (o.skirtScale || 0)) * bulk, 0.55, 0.8 * bulk, o.skirt);
+      if (o.robe) box(0, 0.98 + bounce, 0, 0.82 * bulk, 1.22, 0.64 * bulk, o.robe);
+      box(0, 1.07 + bounce, 0, 0.66 * bulk, 0.72, 0.42 * bulk, shirtC);
+      if (o.belly) box(0, 0.96 + bounce, 0.14 * bulk, 0.52 * bulk, 0.46, 0.3 * bulk, o.belly === true ? shirtC : o.belly);
+      if (o.belt) box(0, 0.78 + bounce, 0, 0.68 * bulk, 0.16, 0.44 * bulk, o.belt);
+      function arm(sx, ay, len, rad, col, ph) {
+        var rxx = armRxBase + (moving && !o.armPose ? Math.sin(gait + ph) * 0.4 : 0);
+        box(sx, ay, 0, rad, len, rad * 1.15, col, rxx, 0, sx > 0 ? 0.06 : -0.06);
+        var hy2 = ay - (len / 2) * Math.cos(rxx) - 0.04;
+        var hz2 = -(len / 2) * Math.sin(rxx);
+        ball(sx, hy2, hz2, rad * 1.05, rad * 1.05, rad * 1.05, o.gloves || skin);
+      }
+      arm(-ax, 1.05, 0.62, 0.2 * bulk, o.sleeves || shirtC, PI);
+      arm(ax, 1.05, 0.62, 0.2 * bulk, o.sleeves || shirtC, 0);
+      if (o.arms === 4) {
+        arm(-(0.3 * bulk + 0.09), 0.9, 0.55, 0.18 * bulk, o.sleeves || shirtC, 0);
+        arm(0.3 * bulk + 0.09, 0.9, 0.55, 0.18 * bulk, o.sleeves || shirtC, PI);
+      }
+      if (o.cape) {
+        var flut = flying ? Math.sin(t * 7) * 0.12 : 0;
+        box(0, 1.08 + bounce, -0.27 * bulk - 0.02, 0.82 * bulk, 1.32, 0.07, o.cape, 0.1 + flut, 0, 0);
+      }
+      cyl(0, 1.47 + bounce, 0, 0.18, 0.2, 0.18, skin);
+      var hy = 1.72 + bounce, hw = 0.54 * hs, hd = 0.52 * hs;
+      box(0, hy, 0, hw, 0.52 * hs, hd, o.head || skin);
+      var ex = hw * 0.26, ez = hd / 2 + 0.015, ey = hy + 0.07 * hs;
+      if (o.eyes !== 'none') {
+        var ec = o.eyes === 'white' ? '#f5f7fa' : '#181818';
+        var es = o.eyes === 'white' ? [0.14, 0.16, 0.05] : [0.09, 0.13, 0.05];
+        box(-ex, ey, ez, es[0], es[1], es[2], ec);
+        box(ex, ey, ez, es[0], es[1], es[2], ec);
+      }
+      if (o.brows) {
+        box(-ex, ey + 0.14, ez, 0.17, 0.05, 0.04, o.brows, 0, 0, 0.35);
+        box(ex, ey + 0.14, ez, 0.17, 0.05, 0.04, o.brows, 0, 0, -0.35);
+      }
+      var my = hy - 0.16 * hs, mz = hd / 2 + 0.015;
+      if (o.mouth === 'smile') box(0, my, mz, 0.15, 0.035, 0.04, '#7a4a2b');
+      else if (o.mouth === 'grin') box(0, my, mz, 0.22, 0.09, 0.04, '#f5f0e6');
+      else if (o.mouth === 'frown') box(0, my, mz, 0.14, 0.035, 0.04, '#141414');
+      var topY = hy + 0.26 * hs;
+      if (o.hair === 'flat' || o.hair === 'long') box(0, topY + 0.02, -0.04, hw + 0.06, 0.18, hd + 0.06, hairC);
+      if (o.hair === 'spiky') {
+        cone(0, topY + 0.12, -0.02, 0.2, 0.45, 0.2, hairC);
+        cone(-hw * 0.36, topY + 0.08, -0.02, 0.17, 0.38, 0.17, hairC, 0, 0, 0.45);
+        cone(hw * 0.36, topY + 0.08, -0.02, 0.17, 0.38, 0.17, hairC, 0, 0, -0.45);
+        cone(0, topY + 0.02, -hd * 0.4, 0.17, 0.4, 0.17, hairC, -0.6, 0, 0);
+      }
+      if (o.hair === 'long') {
+        box(0, hy - 0.28, -hd / 2 - 0.05, hw + 0.04, 0.8, 0.16, hairC);
+        box(-hw / 2 - 0.03, hy - 0.22, 0.02, 0.13, 0.62, 0.4, hairC);
+        box(hw / 2 + 0.03, hy - 0.22, 0.02, 0.13, 0.62, 0.4, hairC);
+      }
+      return { headY: hy, headTop: topY, chestZ: 0.21 * bulk, ax: ax };
+    };
+
+    // ---- famous characters -------------------------------------------------
+    R.shrek = function () {
+      R.humanoid({ skin: '#7ab648', shirt: '#e8dcc0', pants: '#9a7a52', shoes: '#5d4630',
+                   bulk: 1.3, belly: '#e8dcc0', belt: '#4a3626', hair: 'none', mouth: 'grin' });
+      cyl(-0.22, 2.1, 0, 0.07, 0.34, 0.07, '#7ab648', 0, 0, 0.5);   // antenna ears
+      cyl(0.22, 2.1, 0, 0.07, 0.34, 0.07, '#7ab648', 0, 0, -0.5);
+      ball(-0.31, 2.27, 0, 0.17, 0.17, 0.17, '#8ac454');
+      ball(0.31, 2.27, 0, 0.17, 0.17, 0.17, '#8ac454');
+      box(-0.3, 1.3, 0.29, 0.3, 0.4, 0.08, '#7a5c3e');              // vest panels
+      box(0.3, 1.3, 0.29, 0.3, 0.4, 0.08, '#7a5c3e');
+      box(0, 0.84, 0.4, 0.2, 0.17, 0.06, '#c9a227');                // belt buckle over belly
+      ball(0, 1.68, 0.3, 0.18, 0.15, 0.15, '#6da33f');              // nose
+    };
+
+    R.ben10 = function () {
+      R.humanoid({ skin: '#f2c9a0', shirt: '#20222e', pants: '#4a5d3a', shoes: '#22242c',
+                   bulk: 0.82, hair: 'flat', hairC: '#4a3421', mouth: 'grin' });
+      box(0, 1.18, 0.19, 0.34, 0.5, 0.06, '#f5f5f0');               // white tee under jacket
+      box(0, 1.22, 0.23, 0.12, 0.12, 0.03, '#39b54a', 0, 0, PI / 4); // the "10"
+      box(-0.23, 1.08, 0.18, 0.09, 0.55, 0.05, '#39b54a');          // jacket stripes
+      box(0.23, 1.08, 0.18, 0.09, 0.55, 0.05, '#39b54a');
+      box(-0.4, 0.72, 0.14, 0.2, 0.18, 0.2, '#2b2b2b');             // Omnitrix on left wrist
+      box(-0.4, 0.72, 0.25, 0.13, 0.1, 0.03, '#39ff64');
+      box(-0.4, 0.72, 0.27, 0.05, 0.05, 0.02, '#eaffef');
+    };
+
+    R.spiderman = function () {
+      R.humanoid({ skin: '#c1272d', shirt: '#c1272d', pants: '#27408b', shoes: '#c1272d',
+                   eyes: 'none', mouth: 'none', hair: 'none' });
+      box(-0.14, 1.79, 0.27, 0.16, 0.2, 0.05, '#f5f7fa', 0, 0, 0.3);  // big white eyes
+      box(0.14, 1.79, 0.27, 0.16, 0.2, 0.05, '#f5f7fa', 0, 0, -0.3);
+      box(0, 1.1, 0.22, 0.05, 0.68, 0.03, '#7a1616');                // webbing
+      box(0, 0.96, 0.22, 0.6, 0.05, 0.03, '#7a1616');
+      box(0, 1.24, 0.22, 0.6, 0.05, 0.03, '#7a1616');
+      box(0, 1.33, 0.23, 0.11, 0.15, 0.04, '#14161a');               // spider emblem
+    };
+
+    R.batman = function () {
+      R.humanoid({ skin: '#3c424c', shirt: '#454c59', pants: '#2b2f36', shoes: '#14161a',
+                   hair: 'none', eyes: 'none', mouth: 'none', cape: '#14161a', bulk: 1.12 });
+      cone(-0.18, 2.12, 0, 0.17, 0.36, 0.17, '#14161a', 0, 0, 0.12); // cowl ears
+      cone(0.18, 2.12, 0, 0.17, 0.36, 0.17, '#14161a', 0, 0, -0.12);
+      box(0, 1.6, 0.24, 0.36, 0.28, 0.1, '#e8b48c');                 // exposed jaw
+      box(0, 1.54, 0.3, 0.14, 0.03, 0.03, '#5d3a26');                // frown
+      box(-0.13, 1.79, 0.27, 0.14, 0.05, 0.04, '#f5f7fa');           // white eye slits
+      box(0.13, 1.79, 0.27, 0.14, 0.05, 0.04, '#f5f7fa');
+      ball(0, 1.3, 0.24, 0.36, 0.18, 0.08, '#f2c230');               // bat emblem
+      box(-0.19, 0.8, 0.25, 0.15, 0.12, 0.05, '#f2c230');           // utility belt
+      box(0, 0.8, 0.26, 0.15, 0.12, 0.05, '#f2c230');
+      box(0.19, 0.8, 0.25, 0.15, 0.12, 0.05, '#f2c230');
+    };
+
+    R.superman = function () {
+      R.humanoid({ skin: '#f2c9a0', shirt: '#2456c8', pants: '#2456c8', shoes: '#c1272d',
+                   hair: 'flat', hairC: '#141414', cape: '#c1272d', armPose: 'hero', mouth: 'smile' });
+      box(0, 1.3, 0.22, 0.2, 0.2, 0.05, '#f2c230', 0, 0, PI / 4);    // S-shield diamond
+      box(0, 1.3, 0.24, 0.11, 0.11, 0.04, '#c1272d', 0, 0, PI / 4);
+      box(0, 0.84, 0, 0.64, 0.28, 0.44, '#c1272d');                  // red trunks
+      box(0, 0.99, 0.2, 0.42, 0.09, 0.06, '#f2c230');                // belt
+    };
+
+    R.ironman = function () {
+      R.humanoid({ skin: '#b8352c', shirt: '#b8352c', pants: '#93302a', shoes: '#c9a227',
+                   hair: 'none', eyes: 'none', mouth: 'none', armPose: 'down', bulk: 1.08 });
+      box(0, 1.72, 0.24, 0.42, 0.46, 0.1, '#e8b93b');                // gold faceplate
+      box(-0.12, 1.79, 0.3, 0.15, 0.05, 0.03, '#bfe9ff');            // glowing eyes
+      box(0.12, 1.79, 0.3, 0.15, 0.05, 0.03, '#bfe9ff');
+      box(0, 1.58, 0.29, 0.16, 0.05, 0.03, '#7a5c14');               // mouth slit
+      box(0, 1.28, 0.23, 0.15, 0.15, 0.05, '#bfe9ff', 0, 0, PI / 4); // arc reactor
+      ball(-0.47, 1.4, 0, 0.3, 0.24, 0.3, '#c9a227');                // shoulder pads
+      ball(0.47, 1.4, 0, 0.3, 0.24, 0.3, '#c9a227');
+      box(0, 0.92, 0.22, 0.5, 0.12, 0.05, '#c9a227');                // gold waist
+    };
+
+    R.hulk = function () {
+      R.humanoid({ skin: '#5da244', shirt: '#5da244', pants: '#6b4a8a', shoes: '#4c8a38',
+                   bulk: 1.45, belly: '#5da244', hair: 'flat', hairC: '#141414',
+                   headScale: 0.85, brows: '#1e3a14', mouth: 'none' });
+      box(0, 1.54, 0.24, 0.28, 0.1, 0.05, '#f5f5f0');                // gritted teeth
+      box(0, 1.46, 0.18, 0.36, 0.14, 0.2, '#54963e');                // heavy jaw
+    };
+
+
+    R.captainamerica = function () {
+      R.humanoid({ skin: '#f2c9a0', shirt: '#2456c8', pants: '#2456c8', shoes: '#7a4a2b',
+                   hair: 'none', mouth: 'smile', bulk: 1.08 });
+      box(0, 1.97, -0.02, 0.58, 0.24, 0.56, '#2456c8');              // cowl cap
+      box(0, 1.9, 0.32, 0.42, 0.06, 0.24, '#2456c8');                // brim
+      box(0, 1.98, 0.28, 0.17, 0.17, 0.04, '#f5f7fa');               // A badge
+      box(0, 1.32, 0.24, 0.17, 0.17, 0.05, '#f5f7fa', 0, 0, PI / 4); // chest star
+      box(0, 1.02, 0.23, 0.6, 0.11, 0.05, '#f5f7fa');                // stripes
+      box(0, 0.9, 0.23, 0.6, 0.11, 0.05, '#c1272d');
+      cyl(-0.52, 1.0, 0.22, 0.88, 0.07, 0.88, '#c1272d', PI / 2, 0, 0);  // round shield
+      cyl(-0.52, 1.0, 0.27, 0.62, 0.07, 0.62, '#f5f7fa', PI / 2, 0, 0);
+      cyl(-0.52, 1.0, 0.32, 0.38, 0.07, 0.38, '#2456c8', PI / 2, 0, 0);
+      box(-0.52, 1.0, 0.37, 0.16, 0.16, 0.04, '#f5f7fa', 0, 0, PI / 4);
+    };
+
+    R.thor = function () {
+      R.humanoid({ skin: '#f2c9a0', shirt: '#5a6472', pants: '#3a3f4a', shoes: '#2b2b2b',
+                   hair: 'long', hairC: '#e8c84a', cape: '#a81f24', belt: '#2b2b2b', mouth: 'none' });
+      box(0, 1.53, 0.23, 0.36, 0.26, 0.12, '#e8c84a');               // beard
+      box(0, 1.6, 0.28, 0.16, 0.04, 0.04, '#7a4a2b');                // grin over beard
+      cyl(0.52, 0.64, 0.3, 0.09, 0.45, 0.09, '#7a4a2b', 1.0, 0, 0);  // Mjolnir handle
+      box(0.52, 0.5, 0.52, 0.38, 0.3, 0.32, '#9aa3ad');              // hammer head
+      for (var d = 0; d < 3; d++) {
+        ball(-0.13, 1.08 + d * 0.13, 0.22, 0.09, 0.09, 0.06, '#c9ced6');
+        ball(0.13, 1.08 + d * 0.13, 0.22, 0.09, 0.09, 0.06, '#c9ced6');
+      }
+    };
+
+    R.flash = function () {
+      R.humanoid({ skin: '#d42a20', shirt: '#d42a20', pants: '#d42a20', shoes: '#f2c230',
+                   hair: 'none', eyes: 'none', mouth: 'none', belt: '#f2c230' });
+      box(-0.14, 1.79, 0.27, 0.15, 0.06, 0.04, '#f5f7fa', 0, 0, 0.35);  // slanted eyes
+      box(0.14, 1.79, 0.27, 0.15, 0.06, 0.04, '#f5f7fa', 0, 0, -0.35);
+      box(-0.3, 1.94, 0, 0.07, 0.24, 0.32, '#f2c230', 0, 0, 0.25);      // ear wings
+      box(0.3, 1.94, 0, 0.07, 0.24, 0.32, '#f2c230', 0, 0, -0.25);
+      box(0, 1.26, 0.22, 0.09, 0.26, 0.04, '#f2c230', 0, 0, 0.3);       // lightning emblem
+      box(0.03, 1.1, 0.22, 0.17, 0.08, 0.04, '#f2c230', 0, 0, -0.45);
+    };
+
+    R.blackpanther = function () {
+      R.humanoid({ skin: '#17181c', shirt: '#1d1f26', pants: '#17181c', shoes: '#101116',
+                   hair: 'none', eyes: 'none', mouth: 'none', belt: '#3a3f4a' });
+      cone(-0.17, 2.08, 0, 0.14, 0.28, 0.14, '#101116', 0, 0, 0.1);   // panther ears
+      cone(0.17, 2.08, 0, 0.14, 0.28, 0.14, '#101116', 0, 0, -0.1);
+      box(-0.13, 1.79, 0.27, 0.15, 0.05, 0.04, '#f5f7fa');
+      box(0.13, 1.79, 0.27, 0.15, 0.05, 0.04, '#f5f7fa');
+      for (var n = -2; n <= 2; n++) ball(n * 0.11, 1.38 - (2 - Math.abs(n)) * 0.035, 0.23, 0.07, 0.09, 0.05, '#c9ced6'); // necklace
+      for (var c = 0; c < 3; c++) box(-0.12 + c * 0.12, 1.17, 0.22, 0.04, 0.22, 0.03, '#c9ced6', 0, 0, 0.4); // claw marks
+    };
+
+    R.wolverine = function () {
+      R.humanoid({ skin: '#f2c9a0', shirt: '#e8b93b', pants: '#27408b', shoes: '#5d4630',
+                   hair: 'none', eyes: 'none', mouth: 'none' });
+      box(0, 1.84, 0.22, 0.52, 0.22, 0.14, '#27408b');               // mask band
+      cone(-0.2, 2.1, -0.06, 0.16, 0.44, 0.16, '#27408b', -0.45, 0, 0.45);  // swept mask ears
+      cone(0.2, 2.1, -0.06, 0.16, 0.44, 0.16, '#27408b', -0.45, 0, -0.45);
+      box(-0.13, 1.85, 0.3, 0.13, 0.05, 0.03, '#f5f7fa');            // eyes on band
+      box(0.13, 1.85, 0.3, 0.13, 0.05, 0.03, '#f5f7fa');
+      box(0, 1.56, 0.27, 0.18, 0.04, 0.04, '#7a4a2b');               // mouth
+      for (var s2 = -1; s2 <= 1; s2 += 2) {
+        for (var ci = 0; ci < 3; ci++) {
+          box(s2 * 0.44 + (ci - 1) * 0.07, 0.58, 0.26, 0.035, 0.3, 0.035, '#d8dee6', 1.15, 0, 0); // claws
+        }
+      }
+    };
+
+    R.deadpool = function () {
+      R.humanoid({ skin: '#a81f24', shirt: '#a81f24', pants: '#23232c', shoes: '#5d4630',
+                   hair: 'none', eyes: 'none', mouth: 'none', bulk: 1.05, belt: '#5d4630' });
+      box(-0.14, 1.79, 0.27, 0.19, 0.19, 0.05, '#141414');           // black eye patches
+      box(0.14, 1.79, 0.27, 0.19, 0.19, 0.05, '#141414');
+      box(-0.14, 1.79, 0.3, 0.11, 0.11, 0.03, '#f5f7fa');            // white eyes
+      box(0.14, 1.79, 0.3, 0.11, 0.11, 0.03, '#f5f7fa');
+      box(0, 1.56, 0.27, 0.2, 0.09, 0.04, '#f5f0e6');                // mouth patch
+      box(-0.17, 1.28, -0.28, 0.07, 0.85, 0.05, '#8a8f98', 0, 0, 0.55);  // katanas on back
+      box(0.17, 1.28, -0.28, 0.07, 0.85, 0.05, '#8a8f98', 0, 0, -0.55);
+      box(-0.33, 1.64, -0.28, 0.1, 0.24, 0.06, '#4a3626', 0, 0, 0.55);
+      box(0.33, 1.64, -0.28, 0.1, 0.24, 0.06, '#4a3626', 0, 0, -0.55);
+    };
+
+    R.joker = function () {
+      R.humanoid({ skin: '#f5f1e8', shirt: '#5b2a86', pants: '#5b2a86', shoes: '#2b2b2b',
+                   hair: 'flat', hairC: '#2e8b47', mouth: 'none' });
+      ball(0, 1.68, 0.31, 0.13, 0.13, 0.1, '#c1272d');               // red nose
+      box(0, 1.56, 0.28, 0.36, 0.09, 0.04, '#c1272d');               // grin
+      box(0, 0.6, -0.26, 0.58, 0.55, 0.07, '#4a2270');               // coattail
+      box(0, 1.43, 0.24, 0.14, 0.08, 0.05, '#2e8b47');               // bowtie
+      ball(-0.2, 1.3, 0.24, 0.1, 0.1, 0.06, '#f2c230');              // lapel flower
+      ball(-0.2, 1.3, 0.27, 0.05, 0.05, 0.04, '#c1272d');
+    };
+
+    R.wonderwoman = function () {
+      R.humanoid({ skin: '#f2c9a0', shirt: '#c1272d', pants: '#f2c9a0', shoes: '#c1272d',
+                   hair: 'long', hairC: '#4a2f1d', skirt: '#27408b', mouth: 'smile' });
+      box(0, 1.32, 0.22, 0.2, 0.14, 0.05, '#e8b93b', 0, 0, PI / 4);  // W emblem
+      box(0, 1.95, 0.16, 0.42, 0.1, 0.36, '#e8b93b');                // tiara
+      box(0, 1.94, 0.35, 0.09, 0.09, 0.04, '#c1272d');               // tiara gem
+      box(0, 0.99, 0.2, 0.5, 0.12, 0.06, '#e8b93b');                 // belt
+      cyl(-0.44, 0.82, 0.04, 0.26, 0.14, 0.26, '#e8b93b');           // bracelets
+      cyl(0.44, 0.82, 0.04, 0.26, 0.14, 0.26, '#e8b93b');
+      var swb = moving ? Math.sin(gait) * 0.45 : 0;
+      box(-0.17, 0.2, 0.03 + swb * 0.15, 0.28, 0.42, 0.32, '#c1272d', swb, 0, 0);   // tall boots
+      box(0.17, 0.2, 0.03 - swb * 0.15, 0.28, 0.42, 0.32, '#c1272d', -swb, 0, 0);
+    };
+
+    R.harrypotter = function () {
+      R.humanoid({ skin: '#f2c9a0', shirt: '#23232c', pants: '#23232c', shoes: '#141414',
+                   hair: 'spiky', hairC: '#141414', robe: '#23232c', mouth: 'smile', bulk: 0.95 });
+      box(-0.13, 1.79, 0.29, 0.2, 0.2, 0.03, '#3a3f4a', 0, 0, 0, 0.35);  // round glasses
+      box(0.13, 1.79, 0.29, 0.2, 0.2, 0.03, '#3a3f4a', 0, 0, 0, 0.35);
+      box(0, 1.82, 0.29, 0.09, 0.035, 0.03, '#141414');              // bridge
+      box(0.17, 1.93, 0.26, 0.05, 0.15, 0.03, '#c8543a', 0, 0, 0.5); // lightning scar
+      box(0, 1.47, 0.1, 0.48, 0.15, 0.46, '#a81f24');                // Gryffindor scarf
+      box(0.15, 1.16, 0.27, 0.15, 0.5, 0.06, '#a81f24');
+      box(0.15, 1.03, 0.28, 0.15, 0.1, 0.06, '#e8b93b');
+      cyl(0.5, 0.62, 0.32, 0.045, 0.42, 0.045, '#7a4a2b', 1.15, 0, 0);  // wand
+    };
+
+    R.hermione = function () {
+      R.humanoid({ skin: '#f2c9a0', shirt: '#23232c', pants: '#23232c', shoes: '#141414',
+                   hair: 'long', hairC: '#6e4a2f', robe: '#23232c', mouth: 'smile', bulk: 0.92 });
+      ball(0, 2.0, -0.06, 0.62, 0.32, 0.56, '#6e4a2f');               // bushy hair volume
+      box(0, 1.47, 0.1, 0.48, 0.15, 0.46, '#a81f24');
+      box(-0.15, 1.16, 0.27, 0.15, 0.5, 0.06, '#a81f24');
+      box(-0.15, 1.03, 0.28, 0.15, 0.1, 0.06, '#e8b93b');
+      cyl(0.48, 0.62, 0.32, 0.045, 0.42, 0.045, '#7a4a2b', 1.15, 0, 0);  // wand
+    };
+
+    function plumber(capC, bulk) {
+      R.humanoid({ skin: '#f2c9a0', shirt: capC, pants: '#2456c8', shoes: '#7a4a2b',
+                   hair: 'flat', hairC: '#5d3a1e', bulk: bulk, mouth: 'smile', gloves: '#f5f7fa' });
+      box(0, 2.0, -0.02, 0.58, 0.2, 0.56, capC);                     // cap
+      box(0, 1.92, 0.34, 0.46, 0.06, 0.26, capC);                    // brim
+      box(0, 2.01, 0.27, 0.17, 0.15, 0.04, '#f5f7fa');               // badge
+      ball(0, 1.7, 0.29, 0.18, 0.17, 0.17, '#e8a878');               // nose
+      box(0, 1.6, 0.28, 0.32, 0.09, 0.07, '#3a2415');                // mustache
+      box(0, 1.14, 0.19, 0.4, 0.4, 0.06, '#2456c8');                 // overalls bib
+      box(-0.14, 1.34, 0.19, 0.1, 0.26, 0.05, '#2456c8');            // straps
+      box(0.14, 1.34, 0.19, 0.1, 0.26, 0.05, '#2456c8');
+      ball(-0.14, 1.26, 0.23, 0.06, 0.06, 0.04, '#f2c230');          // buttons
+      ball(0.14, 1.26, 0.23, 0.06, 0.06, 0.04, '#f2c230');
+    }
+    R.mario = function () { plumber('#c1272d', 0.88); };
+    R.luigi = function () { plumber('#2e9e4f', 0.94); };
+
+
+    R.mickey = function () {
+      R.humanoid({ skin: '#232323', shirt: '#232323', pants: '#232323', shoes: '#f2c230',
+                   hair: 'none', eyes: 'none', mouth: 'none', bulk: 0.85 });
+      ball(-0.28, 2.06, 0, 0.4, 0.4, 0.16, '#141414');               // round ears
+      ball(0.28, 2.06, 0, 0.4, 0.4, 0.16, '#141414');
+      ball(0, 1.67, 0.17, 0.44, 0.42, 0.3, '#e8b48c');               // tan face
+      ball(0, 1.7, 0.35, 0.13, 0.11, 0.1, '#141414');                // nose
+      box(-0.11, 1.8, 0.31, 0.07, 0.14, 0.04, '#141414');            // eyes
+      box(0.11, 1.8, 0.31, 0.07, 0.14, 0.04, '#141414');
+      box(0, 1.56, 0.31, 0.15, 0.03, 0.03, '#141414');               // smile
+      box(0, 0.82, 0, 0.6, 0.3, 0.42, '#c1272d');                    // red shorts
+      ball(-0.12, 0.84, 0.22, 0.06, 0.06, 0.03, '#f2c230');          // buttons
+      ball(0.12, 0.84, 0.22, 0.06, 0.06, 0.03, '#f2c230');
+      ball(-0.39, 0.66, 0.08, 0.21, 0.21, 0.21, '#f5f7fa');          // white gloves
+      ball(0.39, 0.66, 0.08, 0.21, 0.21, 0.21, '#f5f7fa');
+    };
+
+    R.spongebob = function () {
+      var sw = moving ? Math.sin(gait) * 0.5 : 0;
+      cyl(-0.22, 0.3, 0, 0.11, 0.5, 0.11, '#ffcf3d', sw, 0, 0);      // legs
+      cyl(0.22, 0.3, 0, 0.11, 0.5, 0.11, '#ffcf3d', -sw, 0, 0);
+      box(-0.22, 0.14, 0.02 + sw * 0.2, 0.22, 0.2, 0.3, '#f5f5f0', sw, 0, 0);   // socks
+      box(0.22, 0.14, 0.02 - sw * 0.2, 0.22, 0.2, 0.3, '#f5f5f0', -sw, 0, 0);
+      box(-0.22, 0.05, 0.08 + sw * 0.25, 0.26, 0.11, 0.44, '#141414', sw, 0, 0); // shoes
+      box(0.22, 0.05, 0.08 - sw * 0.25, 0.26, 0.11, 0.44, '#141414', -sw, 0, 0);
+      box(0, 1.2, 0, 1.08, 1.3, 0.54, '#ffcf3d');                    // sponge body
+      box(0, 0.68, 0, 1.1, 0.16, 0.56, '#f5f5f0');                   // shirt strip
+      box(0, 0.5, 0, 1.12, 0.36, 0.58, '#8a5a34');                   // brown pants
+      box(0, 0.65, 0.29, 0.72, 0.07, 0.04, '#141414');               // belt
+      box(-0.2, 0.65, 0.3, 0.08, 0.1, 0.03, '#141414');
+      box(0.2, 0.65, 0.3, 0.08, 0.1, 0.03, '#141414');
+      box(0, 0.78, 0.28, 0.13, 0.34, 0.04, '#c1272d');               // tie
+      cyl(-0.62, 1.12, 0, 0.09, 0.55, 0.09, '#ffcf3d', -sw, 0, 0.5); // arms
+      cyl(0.62, 1.12, 0, 0.09, 0.55, 0.09, '#ffcf3d', sw, 0, -0.5);
+      ball(-0.72, 0.86, 0, 0.15, 0.15, 0.15, '#ffcf3d');
+      ball(0.72, 0.86, 0, 0.15, 0.15, 0.15, '#ffcf3d');
+      ball(-0.2, 1.56, 0.25, 0.32, 0.36, 0.14, '#f5f7fa');           // big eyes
+      ball(0.2, 1.56, 0.25, 0.32, 0.36, 0.14, '#f5f7fa');
+      ball(-0.2, 1.55, 0.33, 0.16, 0.21, 0.07, '#6db3e8');           // irises
+      ball(0.2, 1.55, 0.33, 0.16, 0.21, 0.07, '#6db3e8');
+      ball(-0.2, 1.56, 0.37, 0.08, 0.11, 0.04, '#141414');           // pupils
+      ball(0.2, 1.56, 0.37, 0.08, 0.11, 0.04, '#141414');
+      box(0, 1.42, 0.42, 0.09, 0.09, 0.32, '#ffcf3d');               // long nose
+      box(0, 1.2, 0.28, 0.52, 0.1, 0.04, '#8a5a34');                 // smile
+      box(-0.09, 1.1, 0.29, 0.12, 0.15, 0.04, '#f5f7fa');            // buck teeth
+      box(0.09, 1.1, 0.29, 0.12, 0.15, 0.04, '#f5f7fa');
+      box(-0.38, 1.34, 0.28, 0.05, 0.05, 0.03, '#c98a3a');           // freckles
+      box(-0.32, 1.29, 0.28, 0.05, 0.05, 0.03, '#c98a3a');
+      box(0.38, 1.34, 0.28, 0.05, 0.05, 0.03, '#c98a3a');
+      box(0.32, 1.29, 0.28, 0.05, 0.05, 0.03, '#c98a3a');
+      box(-0.45, 1.05, 0.28, 0.09, 0.12, 0.03, '#e8b93b');           // pores
+      box(0.42, 0.95, 0.28, 0.09, 0.12, 0.03, '#e8b93b');
+      box(-0.3, 1.72, 0.28, 0.09, 0.12, 0.03, '#e8b93b');
+    };
+
+    R.bugsbunny = function () {
+      R.humanoid({ skin: '#b9c0c9', shirt: '#c6cdd6', pants: '#b9c0c9', shoes: '#f5f5f0',
+                   hair: 'none', mouth: 'none', bulk: 0.95 });
+      var swb2 = moving ? Math.sin(gait) * 0.45 : 0;
+      box(-0.13, 2.48, -0.04, 0.17, 1.05, 0.1, '#b9c0c9', 0, 0, 0.1);   // long ears
+      box(0.13, 2.48, -0.04, 0.17, 1.05, 0.1, '#b9c0c9', 0, 0, -0.1);
+      box(-0.15, 2.48, 0.02, 0.09, 0.88, 0.05, '#f2a7b8', 0, 0, 0.1);  // pink inners
+      box(0.15, 2.48, 0.02, 0.09, 0.88, 0.05, '#f2a7b8', 0, 0, -0.1);
+      box(0, 1.05, 0.2, 0.4, 0.62, 0.07, '#f5f7fa');                   // white belly
+      box(0, 1.57, 0.24, 0.34, 0.26, 0.14, '#f5f7fa');                 // muzzle
+      box(0, 1.67, 0.32, 0.1, 0.07, 0.05, '#e87a9a');                  // nose
+      box(0, 1.51, 0.31, 0.13, 0.17, 0.04, '#ffffff');                 // teeth
+      ball(0, 0.78, -0.27, 0.26, 0.26, 0.26, '#f5f7fa');               // tail
+      box(-0.16, 0.07, 0.14 + swb2 * 0.22, 0.27, 0.14, 0.58, '#f5f7fa', swb2, 0, 0);  // big feet
+      box(0.16, 0.07, 0.14 - swb2 * 0.22, 0.27, 0.14, 0.58, '#f5f7fa', -swb2, 0, 0);
+      cone(0.48, 0.6, 0.26, 0.2, 0.45, 0.2, '#e8762b', PI - 0.5, 0, 0);  // carrot in hand
+      box(0.48, 0.9, 0.34, 0.07, 0.2, 0.07, '#3fa362', 0, 0, 0.3);
+      box(0.48, 0.9, 0.34, 0.07, 0.2, 0.07, '#3fa362', 0, 0, -0.3);
+    };
+
+    R.donaldduck = function () {
+      var start = P.length;
+      R.duck();
+      for (var i = start; i < P.length; i++) {
+        if (P[i].c === '#ffd83d') P[i].c = '#f7f7f2';
+        else if (P[i].c === '#f0b41f') P[i].c = '#dfe8f2';
+      }
+      cyl(0, 2.5, 0.78, 0.66, 0.16, 0.66, '#f5f7fa', 0.15, 0, 0.08);   // sailor hat
+      ball(0, 2.62, 0.78, 0.42, 0.22, 0.42, '#f5f7fa');
+      box(0, 1.08, 0.92, 1.25, 0.75, 0.3, '#2b5fc7');                 // sailor shirt front
+      box(0, 1.18, -0.72, 1.15, 0.85, 0.32, '#2b5fc7', -0.35, 0, 0);  // collar flap
+      box(0, 1.52, 1.3, 0.34, 0.15, 0.12, '#c1272d');                 // red bowtie
+    };
+
+    R.naruto = function () {
+      R.humanoid({ skin: '#f2c9a0', shirt: '#e8762b', pants: '#2456c8', shoes: '#2b6cb0',
+                   hair: 'spiky', hairC: '#f7d154', mouth: 'grin' });
+      box(0, 1.88, 0.24, 0.54, 0.17, 0.08, '#27408b');               // headband
+      box(0, 1.88, 0.29, 0.27, 0.13, 0.04, '#c9ced6');               // metal plate
+      for (var s = -1; s <= 1; s += 2) {
+        for (var j = 0; j < 3; j++) {
+          box(s * 0.2, 1.62 + j * 0.07, 0.28, 0.13, 0.03, 0.03, '#8a5a34', 0, 0, s * (0.2 - j * 0.15)); // whiskers
+        }
+      }
+      box(0, 1.44, 0.08, 0.5, 0.15, 0.44, '#3f7a3a');                // green collar
+    };
+
+    R.goku = function () {
+      R.humanoid({ skin: '#f2c9a0', shirt: '#e8762b', pants: '#e8762b', shoes: '#2456c8',
+                   hair: 'none', mouth: 'grin' });
+      cone(0, 2.32, -0.05, 0.55, 1.0, 0.55, '#141414', -0.15, 0, 0);     // huge spiky hair
+      cone(-0.34, 2.16, -0.05, 0.38, 0.78, 0.38, '#141414', 0, 0, 0.5);
+      cone(0.34, 2.16, -0.05, 0.38, 0.78, 0.38, '#141414', 0, 0, -0.5);
+      cone(-0.16, 2.06, -0.3, 0.32, 0.66, 0.32, '#141414', -0.6, 0, 0.2);
+      cone(0.2, 2.09, -0.28, 0.3, 0.62, 0.3, '#141414', -0.55, 0, -0.25);
+      box(0, 0.9, 0, 0.68, 0.18, 0.46, '#2456c8');                        // belt
+      cyl(-0.44, 0.82, 0.04, 0.25, 0.15, 0.25, '#2456c8');               // wristbands
+      cyl(0.44, 0.82, 0.04, 0.25, 0.15, 0.25, '#2456c8');
+      box(0, 1.31, 0.22, 0.2, 0.24, 0.05, '#f2c9a0');                    // gi V opening
+    };
+
+    R.luffy = function () {
+      R.humanoid({ skin: '#f2c9a0', shirt: '#f2c9a0', pants: '#f2c9a0', shoes: '#8a5a34',
+                   hair: 'none', mouth: 'grin' });
+      box(-0.28, 1.12, 0, 0.18, 0.62, 0.4, '#c1272d');                   // open vest sides
+      box(0.28, 1.12, 0, 0.18, 0.62, 0.4, '#c1272d');
+      box(0, 0.74, 0, 0.64, 0.34, 0.46, '#3a6bc8');                      // blue shorts
+      box(-0.15, 1.64, 0.28, 0.05, 0.13, 0.03, '#8a5a34', 0, 0, 0.4);   // scar under eye
+      cyl(0, 2.04, 0, 1.02, 0.05, 1.02, '#e8c85a');                      // straw hat
+      ball(0, 2.14, 0, 0.58, 0.32, 0.58, '#e8c85a');
+      cyl(0, 2.08, 0, 0.62, 0.09, 0.62, '#c1272d');                      // red band
+    };
+
+    R.elsa = function () {
+      R.humanoid({ skin: '#ffe3d0', shirt: '#a8d8f0', pants: '#cfeafb', shoes: '#cfeafb',
+                   hair: 'long', hairC: '#f5eeda', skirt: '#cfeafb', skirtScale: 0.35,
+                   bulk: 0.9, mouth: 'smile' });
+      box(0, 1.02, -0.3, 0.72, 1.35, 0.06, '#bfe3f7', 0.06, 0, 0, 0.55);  // sheer cape
+      box(0, 1.28, 0.2, 0.05, 0.16, 0.04, '#ffffff');                     // snowflake bodice
+      box(0, 1.28, 0.2, 0.16, 0.05, 0.04, '#ffffff');
+      box(-0.3, 0.72, 0.36, 0.07, 0.07, 0.04, '#ffffff', 0, 0, 0.7);      // skirt sparkles
+      box(0.25, 0.88, 0.34, 0.06, 0.06, 0.04, '#ffffff', 0, 0, 0.3);
+      box(0.05, 0.62, 0.38, 0.06, 0.06, 0.04, '#ffffff', 0, 0, 1.1);
+      box(-0.12, 0.95, 0.33, 0.05, 0.05, 0.04, '#ffffff', 0, 0, 0.5);
+    };
+
+    R.jacksparrow = function () {
+      R.humanoid({ skin: '#e8b48c', shirt: '#e8e0c8', pants: '#4a3b2c', shoes: '#3a2c1c',
+                   hair: 'long', hairC: '#2b2018', mouth: 'grin' });
+      box(0, 1.97, -0.02, 0.6, 0.16, 0.58, '#a81f24');                    // bandana
+      box(0, 2.09, 0, 0.92, 0.09, 0.74, '#141414');                       // tricorn brim
+      box(0, 2.21, 0, 0.54, 0.2, 0.46, '#141414');                        // crown
+      box(0, 2.07, 0.35, 0.54, 0.24, 0.08, '#141414', -0.35, 0, 0);       // front fold
+      ball(-0.31, 1.74, 0.12, 0.06, 0.06, 0.06, '#c9a227');               // hair beads
+      ball(0.31, 1.74, 0.12, 0.06, 0.06, 0.06, '#c9a227');
+      ball(-0.32, 1.62, 0.14, 0.06, 0.06, 0.06, '#8a5a34');
+      ball(0.32, 1.62, 0.14, 0.06, 0.06, 0.06, '#a81f24');
+      box(0, 1.52, 0.25, 0.15, 0.2, 0.08, '#2b2018');                     // goatee
+      box(0, 0.95, -0.26, 0.72, 1.15, 0.08, '#6e4a2f');                   // coat back
+      box(-0.44, 0.72, 0.18, 0.08, 0.52, 0.04, '#c9ced6', 0, 0, 0.5);     // sword at hip
+      box(-0.58, 0.93, 0.2, 0.17, 0.06, 0.06, '#c9a227');
+      box(0, 0.8, 0.22, 0.16, 0.14, 0.05, '#c9a227');                     // belt buckle
+    };
+
+    R.terminator = function () {
+      R.humanoid({ skin: '#e8b48c', shirt: '#1c1c1e', pants: '#23232c', shoes: '#141414',
+                   hair: 'flat', hairC: '#2b2b2b', eyes: 'none', mouth: 'none', bulk: 1.15 });
+      box(0, 1.79, 0.28, 0.46, 0.13, 0.06, '#0a0a0c');                    // sunglasses
+      box(0, 1.56, 0.27, 0.16, 0.035, 0.04, '#5d3a26');                  // stern mouth
+      box(-0.3, 1.42, 0.16, 0.18, 0.22, 0.3, '#141414', 0, 0, 0.4);      // jacket collar
+      box(0.3, 1.42, 0.16, 0.18, 0.22, 0.3, '#141414', 0, 0, -0.4);
+      ball(0.49, 0.66, 0.08, 0.19, 0.19, 0.19, '#b9c0c9');               // metal hand
+    };
+
+    R.heatblast = function () {
+      R.humanoid({ skin: '#7a4630', shirt: '#6e3a26', pants: '#54362a', shoes: '#3a2a20',
+                   hair: 'none', eyes: 'none', mouth: 'none', bulk: 1.18 });
+      cone(-0.16, 2.12, -0.02, 0.24, 0.6, 0.24, '#ff8c1a', 0, 0, 0.25);  // flame head
+      cone(0.16, 2.12, -0.02, 0.24, 0.6, 0.24, '#ff8c1a', 0, 0, -0.25);
+      cone(0, 2.26, -0.04, 0.3, 0.8, 0.3, '#ff6a1a');
+      cone(0, 2.2, -0.04, 0.15, 0.5, 0.15, '#ffb03a');
+      box(-0.13, 1.79, 0.28, 0.14, 0.06, 0.04, '#ffd83d');               // glowing eyes
+      box(0.13, 1.79, 0.28, 0.14, 0.06, 0.04, '#ffd83d');
+      box(-0.5, 1.44, 0, 0.36, 0.2, 0.36, '#8a7a68');                    // rock shoulders
+      box(0.5, 1.44, 0, 0.36, 0.2, 0.36, '#8a7a68');
+      box(0, 1.18, 0.26, 0.05, 0.3, 0.03, '#ff8c1a', 0, 0, 0.6);         // glowing cracks
+      box(-0.12, 1.0, 0.26, 0.05, 0.26, 0.03, '#ff8c1a', 0, 0, -0.5);
+      box(0.14, 0.98, 0.27, 0.05, 0.24, 0.03, '#ffb03a', 0, 0, 0.4);
+      box(-0.52, 1.0, 0.05, 0.2, 0.3, 0.24, '#7a6a5f');                   // rocky arms
+      box(0.52, 1.0, 0.05, 0.2, 0.3, 0.24, '#7a6a5f');
+    };
+
+    R.fourarms = function () {
+      R.humanoid({ skin: '#c84a3a', shirt: '#c84a3a', pants: '#d8c9a8', shoes: '#8a3b2e',
+                   hair: 'none', eyes: 'none', mouth: 'none', bulk: 1.32, arms: 4, belt: '#2b2b2b' });
+      box(-0.13, 1.86, 0.3, 0.13, 0.09, 0.04, '#f5f7fa');                 // four eyes
+      box(0.13, 1.86, 0.3, 0.13, 0.09, 0.04, '#f5f7fa');
+      box(-0.13, 1.73, 0.31, 0.12, 0.08, 0.04, '#f5f7fa');
+      box(0.13, 1.73, 0.31, 0.12, 0.08, 0.04, '#f5f7fa');
+      box(0, 2.0, -0.1, 0.34, 0.3, 0.55, '#a83a2c', -0.35, 0, 0);         // swept head fin
+      box(0, 1.57, 0.3, 0.3, 0.05, 0.04, '#5d1f16');                     // mouth
+      box(0, 0.8, 0.3, 0.2, 0.16, 0.06, '#c9ced6');                      // buckle
+    };
+
+    R.xlr8 = function () {
+      R.humanoid({ skin: '#3a6bd8', shirt: '#23232c', pants: '#23232c', shoes: '#3a6bd8',
+                   hair: 'none', eyes: 'none', mouth: 'none', bulk: 0.95 });
+      wedge(0, 1.94, -0.24, 0.3, 0.36, 0.55, '#3a6bd8', -0.7, 0, 0);      // head fin back
+      box(-0.13, 1.79, 0.27, 0.14, 0.05, 0.04, '#f5f7fa');               // eyes
+      box(0.13, 1.79, 0.27, 0.14, 0.05, 0.04, '#f5f7fa');
+      box(0, 1.3, 0.2, 0.34, 0.14, 0.05, '#f5f7fa');                     // chest stripe
+      cyl(0, 0.72, -0.42, 0.11, 0.85, 0.11, '#23232c', 1.15, 0, 0);      // tail
+    };
+
+    R.ghostfreak = function () {
+      R.humanoid({ skin: '#e8ecf2', shirt: '#e8ecf2', pants: '#d3dbe6', shoes: '#d3dbe6',
+                   hair: 'none', eyes: 'none', mouth: 'none', bulk: 1.05 });
+      ball(0, 1.8, 0.25, 0.25, 0.25, 0.12, '#f5f7fa');                   // one big eye
+      ball(0, 1.8, 0.32, 0.14, 0.14, 0.06, '#39b54a');
+      ball(0, 1.8, 0.36, 0.06, 0.06, 0.04, '#141414');
+      box(0, 1.57, 0.27, 0.3, 0.09, 0.04, '#3a3f4a');                    // grin
+      cone(0, 0.3, -0.02, 0.44, 0.68, 0.44, '#d3dbe6', PI, 0, 0);        // ghost tail tip
+      for (var s = -1; s <= 1; s += 2) {
+        for (var ci = 0; ci < 3; ci++) {
+          cone(s * 0.46 + (ci - 1) * 0.09, 0.52, 0.18, 0.07, 0.3, 0.07, '#9aa3ad', 2.6, 0, 0); // claws
+        }
+      }
+    };
+
+    R.diamondhead = function () {
+      R.humanoid({ skin: '#7fd4c9', shirt: '#bfe8e2', pants: '#5db8ac', shoes: '#4a9a90',
+                   hair: 'none', mouth: 'none', bulk: 1.05 });
+      cone(0, 2.2, -0.08, 0.26, 0.64, 0.26, '#bfe8e2', -0.3, 0, 0);       // head crystals
+      cone(-0.2, 2.1, -0.06, 0.2, 0.5, 0.2, '#7fd4c9', -0.2, 0, 0.45);
+      cone(0.2, 2.1, -0.06, 0.2, 0.5, 0.2, '#7fd4c9', -0.2, 0, -0.45);
+      for (var bi = 0; bi < 3; bi++) cone(0, 1.52 - bi * 0.35, -0.3, 0.16, 0.42, 0.16, '#bfe8e2', -0.7, 0, 0); // back spikes
+      cone(0, 1.22, 0.3, 0.2, 0.42, 0.2, '#7fd4c9', PI / 2, 0, 0);        // chest crystal point
+      for (var s = -1; s <= 1; s += 2) {
+        for (var fi = 0; fi < 3; fi++) {
+          cone(s * 0.46 + (fi - 1) * 0.08, 0.58, 0.2, 0.06, 0.26, 0.06, '#bfe8e2', 2.4, 0, 0); // finger crystals
+        }
+      }
+    };
+
+    R.pikachu = function () {
+      var bob = moving ? Math.abs(Math.sin(gait * 1.4)) * 0.12 : Math.sin(t * 3) * 0.03;
+      ball(0, 0.62 + bob, -0.05, 1.0, 0.95, 1.15, '#ffd83d');            // body
+      ball(0, 1.25 + bob, 0.3, 0.92, 0.88, 0.88, '#ffd83d');             // head
+      box(-0.34, 1.95 + bob, 0.25, 0.16, 0.85, 0.2, '#ffd83d', 0, 0, 0.35);  // ears
+      box(0.34, 1.95 + bob, 0.25, 0.16, 0.85, 0.2, '#ffd83d', 0, 0, -0.35);
+      box(-0.53, 2.32 + bob, 0.25, 0.17, 0.3, 0.21, '#23232c', 0, 0, 0.35);  // black tips
+      box(0.53, 2.32 + bob, 0.25, 0.17, 0.3, 0.21, '#23232c', 0, 0, -0.35);
+      ball(-0.37, 1.12 + bob, 0.64, 0.22, 0.22, 0.12, '#e5342b');          // red cheeks
+      ball(0.37, 1.12 + bob, 0.64, 0.22, 0.22, 0.12, '#e5342b');
+      ball(-0.18, 1.37 + bob, 0.7, 0.13, 0.17, 0.1, '#181818');            // eyes
+      ball(0.18, 1.37 + bob, 0.7, 0.13, 0.17, 0.1, '#181818');
+      box(0, 1.13 + bob, 0.74, 0.2, 0.05, 0.04, '#8a5a34', 0, 0, 0.15);    // smile
+      box(-0.48, 0.72 + bob, 0.25, 0.14, 0.45, 0.18, '#ffd83d', 0.3, 0, 0.3);  // arms
+      box(0.48, 0.72 + bob, 0.25, 0.14, 0.45, 0.18, '#ffd83d', 0.3, 0, -0.3);
+      box(-0.3, 0.08, 0.3, 0.3, 0.14, 0.55, '#ffd83d');                     // feet
+      box(0.3, 0.08, 0.3, 0.3, 0.14, 0.55, '#ffd83d');
+      box(0, 0.95, -0.85, 0.4, 0.7, 0.16, '#ffd83d', -0.5, 0, 0);          // lightning tail
+      box(0.1, 1.45, -1.05, 0.38, 0.65, 0.16, '#ffd83d', 0.35, 0, 0.2);
+      box(-0.05, 1.95, -1.15, 0.34, 0.6, 0.16, '#ffd83d', -0.3, 0, -0.15);
+    };
+
+    R.sonic = function () {
+      var sw = moving ? Math.sin(gait * 1.9) * 0.55 : 0;
+      var bob = moving ? Math.abs(Math.sin(gait * 1.9)) * 0.08 : Math.sin(t * 3) * 0.03;
+      box(-0.16, 0.34, 0, 0.16, 0.55, 0.2, '#2456c8', sw, 0, 0);          // legs
+      box(0.16, 0.34, 0, 0.16, 0.55, 0.2, '#2456c8', -sw, 0, 0);
+      box(-0.16, 0.1, 0.14 + sw * 0.35, 0.24, 0.18, 0.55, '#d42a20', sw, 0, 0);   // red shoes
+      box(0.16, 0.1, 0.14 - sw * 0.35, 0.24, 0.18, 0.55, '#d42a20', -sw, 0, 0);
+      box(-0.16, 0.21, 0.2 + sw * 0.35, 0.26, 0.08, 0.3, '#f5f7fa', sw, 0, 0);    // shoe stripes
+      box(0.16, 0.21, 0.2 - sw * 0.35, 0.26, 0.08, 0.3, '#f5f7fa', -sw, 0, 0);
+      ball(0, 0.95 + bob, 0, 0.8, 0.9, 0.68, '#2456c8');                  // body
+      ball(0, 0.92 + bob, 0.22, 0.52, 0.62, 0.4, '#e8c39a');              // tan belly
+      cyl(-0.47, 0.95 + bob, 0, 0.11, 0.5, 0.11, '#e8c39a', -sw * 0.7, 0, 0.15);  // arms
+      cyl(0.47, 0.95 + bob, 0, 0.11, 0.5, 0.11, '#e8c39a', sw * 0.7, 0, -0.15);
+      ball(-0.49, 0.68 + bob, sw * 0.2, 0.21, 0.21, 0.21, '#f5f7fa');     // gloves
+      ball(0.49, 0.68 + bob, -sw * 0.2, 0.21, 0.21, 0.21, '#f5f7fa');
+      ball(0, 1.62 + bob, 0.05, 0.78, 0.74, 0.74, '#2456c8');             // head
+      cone(-0.24, 2.16 + bob, -0.1, 0.2, 0.5, 0.2, '#2456c8', -0.3, 0, 0.25);  // ears
+      cone(0.24, 2.16 + bob, -0.1, 0.2, 0.5, 0.2, '#2456c8', -0.3, 0, -0.25);
+      ball(-0.24, 2.13 + bob, -0.02, 0.11, 0.24, 0.08, '#e8c39a');
+      ball(0.24, 2.13 + bob, -0.02, 0.11, 0.24, 0.08, '#e8c39a');
+      cone(0, 1.98 + bob, -0.38, 0.2, 0.78, 0.2, '#2456c8', -1.0, 0, 0);      // quills swept back
+      cone(-0.29, 1.82 + bob, -0.32, 0.18, 0.7, 0.18, '#2456c8', -1.1, 0, 0.35);
+      cone(0.29, 1.82 + bob, -0.32, 0.18, 0.7, 0.18, '#2456c8', -1.1, 0, -0.35);
+      cone(-0.31, 1.56 + bob, -0.3, 0.16, 0.6, 0.16, '#2456c8', -1.2, 0, 0.5);
+      cone(0.31, 1.56 + bob, -0.3, 0.16, 0.6, 0.16, '#2456c8', -1.2, 0, -0.5);
+      ball(0, 1.48 + bob, 0.42, 0.44, 0.34, 0.3, '#e8c39a');               // muzzle
+      ball(0, 1.67 + bob, 0.54, 0.15, 0.11, 0.12, '#141414');             // nose
+      box(0, 1.8 + bob, 0.4, 0.44, 0.3, 0.1, '#f5f7fa');                   // joined eyes
+      ball(-0.09, 1.8 + bob, 0.46, 0.09, 0.15, 0.06, '#2b2b2b');
+      ball(0.09, 1.8 + bob, 0.46, 0.09, 0.15, 0.06, '#2b2b2b');
+      box(0, 1.41 + bob, 0.5, 0.17, 0.04, 0.04, '#8a5a34');                // smile
+    };
+
+    R.godzilla = function () {
+      var sw = moving ? Math.sin(gait) * 0.35 : 0;
+      box(0, 1.75, -0.1, 1.3, 2.1, 1.5, '#4a7a3d', -0.05, 0, 0);          // torso
+      box(0, 1.65, 0.52, 0.95, 1.7, 0.35, '#9ab87a');                     // pale belly
+      cyl(0, 2.55, 0.3, 0.95, 0.85, 0.95, '#4a7a3d', 0.35, 0, 0);         // neck
+      box(0, 2.95, 0.5, 0.9, 0.78, 1.1, '#4a7a3d');                       // head
+      box(0, 2.78, 1.15, 0.68, 0.42, 0.55, '#527f42');                    // snout
+      box(0, 2.52, 1.0, 0.62, 0.16, 0.75, '#3f6b34');                     // jaw
+      for (var ti = -1; ti <= 1; ti++) box(ti * 0.18, 2.62, 1.38, 0.09, 0.16, 0.05, '#f5f7fa'); // teeth
+      ball(-0.32, 3.12, 0.95, 0.15, 0.15, 0.1, '#ffd83d');               // eyes
+      ball(0.32, 3.12, 0.95, 0.15, 0.15, 0.1, '#ffd83d');
+      box(-0.32, 3.3, 0.92, 0.32, 0.12, 0.1, '#2e4a26', 0, 0, 0.3);       // brows
+      box(0.32, 3.3, 0.92, 0.32, 0.12, 0.1, '#2e4a26', 0, 0, -0.3);
+      box(-0.78, 1.9, 0.3, 0.34, 0.9, 0.34, '#4a7a3d', sw, 0, 0);         // arms
+      box(0.78, 1.9, 0.3, 0.34, 0.9, 0.34, '#4a7a3d', -sw, 0, 0);
+      for (var s = -1; s <= 1; s += 2) {
+        for (var ci = 0; ci < 3; ci++) {
+          cone(s * 0.78 + (ci - 1) * 0.12, 1.38, 0.45, 0.07, 0.24, 0.07, '#f5f7fa', 2.8, 0, 0); // claws
+        }
+      }
+      box(-0.38, 0.55, -0.05, 0.52, 1.1, 0.6, '#426e37', sw, 0, 0);       // legs
+      box(0.38, 0.55, -0.05, 0.52, 1.1, 0.6, '#426e37', -sw, 0, 0);
+      box(-0.38, 0.09, 0.25 + sw * 0.3, 0.55, 0.18, 0.95, '#426e37', sw, 0, 0);  // feet
+      box(0.38, 0.09, 0.25 - sw * 0.3, 0.55, 0.18, 0.95, '#426e37', -sw, 0, 0);
+      for (var s2 = -1; s2 <= 1; s2 += 2) {
+        for (var toi = 0; toi < 3; toi++) {
+          cone(s2 * 0.38 + (toi - 1) * 0.16, 0.1, 0.78 - (s2 < 0 ? -sw * 0.3 : sw * 0.3), 0.09, 0.3, 0.09, '#f5f7fa', PI / 2, 0, 0);
+        }
+      }
+      for (var pi = 0; pi < 6; pi++) {                                    // dorsal plates
+        var f = pi / 5;
+        wedge(0, 3.08 - f * 1.85, -0.05 - f * 1.45, 0.52 * (1 - f * 0.35), 0.68 * (1 - f * 0.4), 0.3, '#2e4a26', -0.3 - f * 0.45, 0, 0);
+      }
+      var wag = Math.sin(t * 2) * 0.08;
+      cyl(0, 1.15, -1.2, 0.78, 1.35, 0.78, '#4a7a3d', 1.25, wag, 0);      // tail segments
+      cyl(0, 0.85, -2.25, 0.52, 1.3, 0.52, '#527f42', 1.1, wag * 1.4, 0);
+      cyl(0, 0.62, -3.15, 0.3, 1.1, 0.3, '#527f42', 0.95, wag * 1.8, 0);
+      cone(0, 0.45, -3.85, 0.22, 0.6, 0.22, '#3f6b34', 1.4, wag * 2, 0);
+    };
+
+
+    // ---- universal creature assembler (builds ANY described creature) -------
+    // Base body per plan (quadruped/bird/fish/serpent/insect/humanoid/blob),
+    // recolored from the spec palette, then dressed with spec extras:
+    // horns, antlers, wings, crests, spikes, extra heads/eyes, fangs, tusks,
+    // trunk, beak, antennae, tails, accessories and elemental effects.
+    function recolorRange(a, b, pal) {
+      for (var i = a; i < b; i++) {
+        var c = P[i].c;
+        if (c === '#181818' || c === '#e5342b' || c === '#ff8c1a') continue;
+        var rgb = hexRgb(c), lum = (rgb[0] + rgb[1] + rgb[2]) / 765;
+        P[i].c = lum > 0.72 ? pal.belly : (lum < 0.3 ? pal.dark : pal.main);
+      }
+    }
+
+    R.creature = function (spec, ent) {
+      var C = spec.colors;
+      var plan = spec.plan;
+      var start = P.length;
+      var lm = { headTop: [0, 1.6, 0.3], headHalf: 0.25, wingAnchor: [0, 1.2, -0.2, 0.5], spine: [], back: [0, 1.4, -0.3], headFront: [0, 1.2, 0.9] };
+      var info = null;
+
+      if (plan === 'quadruped') {
+        info = quadruped({
+          body: C.main, belly: C.belly, legs: C.dark, head: C.main,
+          snout: !spec.beak, snoutC: C.main, nose: C.dark,
+          ears: spec.ears || 'point', earC: C.main,
+          tail: spec.tail === 'sting' ? 'long' : (spec.tail || 'down'), tailC: C.main,
+          mane: spec.mane ? C.accent : null,
+          stripes: spec.stripes ? { count: 5, color: C.accent } : null,
+          spots: spec.scales ? [[0.35, 0.15, 0.45, 0.4], [-0.35, -0.05, 0.5, 0.45], [0, -0.3, 0.4, 0.4]] : null,
+          neckLen: spec.neck ? 1.15 : undefined,
+          whiskers: spec.whiskers
+        });
+        lm.headTop = [0, info.headY + 0.34, info.headZ];
+        lm.headHalf = 0.26;
+        lm.headFront = [0, info.headY, info.headZ + 0.36];
+        lm.wingAnchor = [0, info.bodyY + 0.5, -0.1, info.bodyW / 2];
+        lm.back = [0, info.bodyY + info.bodyH / 2, -0.2];
+        for (var si = 0; si < 5; si++) {
+          var fz = info.headZ - 0.35 - si * ((info.headZ + info.bodyL / 2 - 0.1) / 4);
+          lm.spine.push([0, info.bodyY + info.bodyH / 2 + 0.08, fz, 0.2 - si * 0.015]);
+        }
+      } else if (plan === 'bird') {
+        bird({ body: C.main, belly: C.belly, wings: C.accent, head: C.main, beak: C.accent,
+               crest: spec.crest ? C.accent : null, tailFan: spec.tail === 'fan' ? 3 : 1, tail: C.accent });
+        lm.headTop = [0, 2.18, 0.62]; lm.headHalf = 0.3;
+        lm.headFront = [0, 1.86, 1.02];
+        lm.wingAnchor = [0, 1.35, -0.05, 0.55];
+        lm.back = [0, 1.55, -0.3];
+        lm.spine = [[0, 1.95, 0.3, 0.16], [0, 1.78, -0.15, 0.15], [0, 1.6, -0.55, 0.13]];
+      } else if (plan === 'fish') {
+        R.fishLike({ body: C.main, belly: C.belly, fin: C.accent });
+        lm.headTop = [0, 1.42, 0.55]; lm.headHalf = 0.3;
+        lm.headFront = [0, 1.05, 1.02];
+        lm.wingAnchor = [0, 0.95, 0.2, 0.55];
+        lm.back = [0, 1.35, -0.4];
+        lm.spine = [[0, 1.72, 0.35, 0.2], [0, 1.75, -0.2, 0.2], [0, 1.66, -0.75, 0.16]];
+      } else if (plan === 'serpent') {
+        R.snake();
+        recolorRange(start, P.length, C);
+        lm.headTop = [0, 0.88, 1.5]; lm.headHalf = 0.18;
+        lm.headFront = [0, 0.55, 2.0];
+        lm.wingAnchor = [0, 0.95, 0.7, 0.3];
+        lm.back = [0, 0.85, 0.2];
+        lm.spine = [[0, 0.82, 1.05, 0.15], [0, 0.8, 0.45, 0.17], [0, 0.78, -0.15, 0.17], [0, 0.72, -0.8, 0.15], [0, 0.64, -1.4, 0.12]];
+      } else if (plan === 'insect') {
+        R.bug();
+        recolorRange(start, P.length, C);
+        lm.headTop = [0, 0.7, 0.95]; lm.headHalf = 0.12;
+        lm.headFront = [0, 0.45, 1.05];
+        lm.wingAnchor = [0, 0.85, -0.25, 0.3];
+        lm.back = [0, 0.95, -0.45];
+        lm.spine = [[0, 0.92, -0.3, 0.12], [0, 0.98, -0.6, 0.13], [0, 0.92, -0.9, 0.11]];
+      } else if (plan === 'humanoid') {
+        R.humanoid({
+          skin: C.main, head: C.main, shirt: C.belly, sleeves: C.belly,
+          pants: C.dark, shoes: C.dark,
+          hair: spec.hair || 'flat', hairC: C.accent,
+          eyes: spec.eyes === 2 ? undefined : 'none',
+          mouth: spec.predator ? 'grin' : 'smile',
+          bulk: spec.bulk || 1.1, gloves: C.main
+        });
+        lm.headTop = [0, 2.0, 0]; lm.headHalf = 0.2;
+        lm.headFront = [0, 1.72, 0.27];
+        lm.wingAnchor = [0, 1.32, -0.24, 0.42];
+        lm.back = [0, 1.5, -0.24];
+        lm.spine = [[0, 2.12, 0.1, 0.13], [0, 2.16, -0.05, 0.14], [0, 2.1, -0.2, 0.12]];
+      } else { // blob
+        var bob = moving ? Math.abs(Math.sin(gait * 1.6)) * 0.08 : Math.sin(t * 2.4) * 0.03;
+        ball(0, 0.72 + bob, 0, 1.35, 1.15, 1.35, C.main);
+        ball(0, 0.55 + bob, 0.3, 1.0, 0.8, 0.95, C.belly);
+        var ey = 0.92 + bob;
+        if (spec.eyes === 1) {
+          ball(0, ey, 0.68, 0.3, 0.3, 0.14, '#f5f7fa'); ball(0, ey, 0.76, 0.15, 0.15, 0.08, '#181818');
+        } else {
+          var en = Math.max(2, spec.eyes || 2);
+          for (var ei = 0; ei < en; ei++) {
+            var exo = (ei - (en - 1) / 2) * 0.34;
+            ball(exo, ey, 0.66 - Math.abs(exo) * 0.18, 0.24, 0.26, 0.12, '#f5f7fa');
+            ball(exo, ey, 0.74 - Math.abs(exo) * 0.18, 0.12, 0.14, 0.08, '#181818');
+          }
+        }
+        box(0, 0.62 + bob, 0.68, 0.3, 0.07, 0.06, C.dark);
+        var fsw = moving ? Math.sin(gait * 1.6) * 0.25 : 0;
+        box(-0.35, 0.08, 0.15 + fsw * 0.3, 0.34, 0.16, 0.5, C.dark, fsw, 0, 0);
+        box(0.35, 0.08, 0.15 - fsw * 0.3, 0.34, 0.16, 0.5, C.dark, -fsw, 0, 0);
+        lm.headTop = [0, 1.3 + bob, 0.1]; lm.headHalf = 0.35;
+        lm.headFront = [0, 0.9, 0.7];
+        lm.wingAnchor = [0, 0.95, -0.3, 0.6];
+        lm.back = [0, 1.28, -0.25];
+        lm.spine = [[0, 1.34, -0.1, 0.18], [-0.3, 1.22, -0.3, 0.15], [0.3, 1.22, -0.3, 0.15]];
+      }
+
+      // ---------- shared extras ----------
+      function hideEyes() {
+        for (var i = start; i < P.length; i++) if (P[i].c === '#181818' && P[i].d[0] < 0.3) P[i].c = C.main;
+      }
+      function addEyeBall(x, y, z, r) {
+        ball(x, y, z, r, r, r * 0.6, '#f5f7fa');
+        ball(x, y, z + r * 0.45, r * 0.5, r * 0.55, r * 0.4, '#181818');
+      }
+      function addHorns(n, col) {
+        col = col || '#e8e2d2';
+        var ht = lm.headTop;
+        if (plan === 'fish') { cone(0, ht[1] - 0.05, ht[2] + 0.4, 0.13, 0.8, 0.13, col, -1.25, 0, 0); return; }
+        if (n === 1) cone(ht[0], ht[1] + 0.3, ht[2], 0.2, 0.8, 0.2, col, -0.3, 0, 0);
+        else {
+          cone(ht[0] - lm.headHalf, ht[1] + 0.22, ht[2], 0.17, 0.62, 0.17, col, -0.15, 0, 0.32);
+          cone(ht[0] + lm.headHalf, ht[1] + 0.22, ht[2], 0.17, 0.62, 0.17, col, -0.15, 0, -0.32);
+        }
+      }
+      function addAntlers(col) {
+        col = col || '#b09a7a';
+        var ht = lm.headTop;
+        for (var s = -1; s <= 1; s += 2) {
+          cyl(ht[0] + s * lm.headHalf, ht[1] + 0.35, ht[2] - 0.05, 0.09, 0.8, 0.09, col, -0.35, 0, s * 0.35);
+          cyl(ht[0] + s * (lm.headHalf + 0.16), ht[1] + 0.55, ht[2] - 0.1, 0.07, 0.45, 0.07, col, -0.8, 0, s * 0.7);
+        }
+      }
+      function addAntennae() {
+        var ht = lm.headTop;
+        for (var s = -1; s <= 1; s += 2) {
+          cyl(ht[0] + s * 0.14, ht[1] + 0.3, ht[2] + 0.05, 0.05, 0.55, 0.05, C.dark, 0.4, 0, s * 0.45);
+          ball(ht[0] + s * 0.28, ht[1] + 0.55, ht[2] + 0.18, 0.13, 0.13, 0.13, C.accent);
+        }
+      }
+      function addWings(kind) {
+        var a = lm.wingAnchor;
+        var flap = Math.sin(t * 13) * 0.6 + 0.15;
+        for (var s = -1; s <= 1; s += 2) {
+          if (kind === 'feather') {
+            box(a[0] + s * (a[3] + 0.5), a[1], a[2], 1.7, 0.1, 0.95, C.accent, 0, -s * 0.25, s * flap);
+            box(a[0] + s * (a[3] + 0.45), a[1] - 0.13, a[2] - 0.28, 1.25, 0.09, 0.6, C.main, 0, -s * 0.25, s * flap * 0.8);
+          } else if (kind === 'membrane') {
+            box(a[0] + s * (a[3] + 0.55), a[1] + 0.08, a[2] - 0.08, 1.8, 0.07, 0.85, C.dark, 0, -s * 0.2, s * (flap * 0.75 + 0.3));
+          } else {
+            var ff = Math.sin(t * 40) * 0.5;
+            ball(a[0] + s * (a[3] + 0.35), a[1] + 0.16, a[2] - 0.12, 0.75, 0.08, 1.05, '#dff4ff', 0, -s * 0.5, s * (0.35 + ff), 0.55);
+          }
+        }
+      }
+      function addSpine(kind, col) {
+        for (var i = 0; i < lm.spine.length; i++) {
+          var p = lm.spine[i];
+          cone(p[0] + (kind === 'spike' ? 0.13 : -0.13) * (i % 2 ? 1 : 0), p[1], p[2], p[3], p[3] * 2.1, p[3], col, -0.35, 0, 0);
+        }
+      }
+      function addEars(kind) {
+        var ht = lm.headTop;
+        if (kind === 'long') {
+          box(ht[0] - lm.headHalf - 0.02, ht[1] + 0.4, ht[2], 0.15, 0.85, 0.09, C.main, 0, 0, 0.14);
+          box(ht[0] + lm.headHalf + 0.02, ht[1] + 0.4, ht[2], 0.15, 0.85, 0.09, C.main, 0, 0, -0.14);
+        } else if (kind === 'round') {
+          ball(ht[0] - lm.headHalf - 0.05, ht[1] + 0.05, ht[2], 0.3, 0.3, 0.14, C.main);
+          ball(ht[0] + lm.headHalf + 0.05, ht[1] + 0.05, ht[2], 0.3, 0.3, 0.14, C.main);
+        } else if (kind === 'point') {
+          cone(ht[0] - lm.headHalf, ht[1] + 0.16, ht[2], 0.26, 0.45, 0.26, C.main, 0, 0, 0.2);
+          cone(ht[0] + lm.headHalf, ht[1] + 0.16, ht[2], 0.26, 0.45, 0.26, C.main, 0, 0, -0.2);
+        }
+      }
+
+      // eyes count adjustments (base plans draw 2 by default)
+      if (spec.eyes !== 2 && plan !== 'humanoid' && plan !== 'blob') {
+        hideEyes();
+        var hf = lm.headFront;
+        if (spec.eyes === 1) addEyeBall(hf[0], hf[1] + 0.08, hf[2] + 0.04, 0.17);
+        else if (spec.eyes >= 3) {
+          addEyeBall(hf[0] - lm.headHalf * 0.8, hf[1] + 0.08, hf[2], 0.13);
+          addEyeBall(hf[0] + lm.headHalf * 0.8, hf[1] + 0.08, hf[2], 0.13);
+          addEyeBall(hf[0], hf[1] + 0.26, hf[2] - 0.06, 0.12);
+          if (spec.eyes > 3) addEyeBall(hf[0], hf[1] - 0.12, hf[2] + 0.02, 0.11);
+        }
+      }
+      if (plan === 'humanoid' && spec.eyes !== 2) {
+        if (spec.eyes === 1) addEyeBall(0, 1.78, 0.28, 0.17);
+        else { addEyeBall(-0.14, 1.84, 0.26, 0.11); addEyeBall(0.14, 1.84, 0.26, 0.11); addEyeBall(0, 1.66, 0.28, 0.1); }
+      }
+
+      // extra heads
+      if (spec.heads > 1) {
+        var hy2 = [], hxi;
+        if (spec.heads === 2) hy2 = [0.55]; else hy2 = [-0.55, 0.55];
+        if (plan === 'quadruped' && info) {
+          for (var hi = 0; hi < hy2.length; hi++) {
+            hxi = hy2[hi];
+            box(hxi, info.headY - 0.06, info.headZ - 0.14, 0.6, 0.58, 0.64, C.main);
+            box(hxi, info.headY - 0.16, info.headZ + 0.3, 0.42, 0.34, 0.42, C.belly);
+            ball(hxi - 0.14, info.headY + 0.06, info.headZ + 0.2, 0.12, 0.13, 0.1, '#181818');
+            ball(hxi + 0.14, info.headY + 0.06, info.headZ + 0.2, 0.12, 0.13, 0.1, '#181818');
+          }
+        } else if (plan === 'serpent') {
+          ball(-0.4, 0.52, 1.42, 0.52, 0.44, 0.62, C.main); ball(0.4, 0.52, 1.42, 0.52, 0.44, 0.62, C.main);
+          ball(-0.5, 0.62, 1.66, 0.1, 0.11, 0.09, '#181818'); ball(0.5, 0.62, 1.66, 0.1, 0.11, 0.09, '#181818');
+          box(-0.4, 0.42, 1.85, 0.06, 0.04, 0.3, '#e5342b'); box(0.4, 0.42, 1.85, 0.06, 0.04, 0.3, '#e5342b');
+        } else if (plan === 'humanoid') {
+          for (var hj = 0; hj < hy2.length; hj++) {
+            hxi = hy2[hj] * 0.8;
+            box(hxi, 1.76, -0.02, 0.42, 0.42, 0.42, C.main);
+            ball(hxi - 0.1, 1.8, 0.2, 0.08, 0.1, 0.06, '#181818');
+            ball(hxi + 0.1, 1.8, 0.2, 0.08, 0.1, 0.06, '#181818');
+            box(hxi, 1.99, -0.02, 0.46, 0.12, 0.46, C.accent);
+          }
+        } else if (plan === 'bird') {
+          ball(-0.44, 1.82, 0.48, 0.56, 0.54, 0.56, C.main); ball(0.44, 1.82, 0.48, 0.56, 0.54, 0.56, C.main);
+          cone(-0.44, 1.8, 0.82, 0.24, 0.45, 0.24, C.accent, PI / 2, 0, 0);
+          cone(0.44, 1.8, 0.82, 0.24, 0.45, 0.24, C.accent, PI / 2, 0, 0);
+        } else if (plan === 'blob') {
+          ball(0.62, 1.0, 0.05, 0.8, 0.72, 0.8, C.main);
+          ball(0.5, 1.08, 0.42, 0.14, 0.15, 0.1, '#f5f7fa'); ball(0.74, 1.08, 0.42, 0.14, 0.15, 0.1, '#f5f7fa');
+          ball(0.5, 1.08, 0.48, 0.07, 0.08, 0.05, '#181818'); ball(0.74, 1.08, 0.48, 0.07, 0.08, 0.05, '#181818');
+        }
+      }
+
+      if (spec.horns > 0) addHorns(spec.horns);
+      if (spec.antlers) addAntlers();
+      if (spec.antennae && plan !== 'insect') addAntennae();
+      if (spec.wings && plan !== 'blob') addWings(spec.wings);
+      if (spec.crest && plan !== 'bird') addSpine('crest', C.accent);
+      if (spec.spikes) addSpine('spike', '#e8e2d2');
+      if (spec.ears && spec.ears !== 'none' && plan !== 'quadruped') addEars(spec.ears);
+      if (spec.beard) {
+        if (plan === 'humanoid') box(0, 1.5, 0.24, 0.34, 0.3, 0.12, C.accent);
+        else if (info) cone(0, info.headY - 0.48, info.headZ + 0.3, 0.2, 0.5, 0.2, C.accent, 0.5, 0, 0);
+        else if (plan === 'blob') box(0, 0.45, 0.6, 0.4, 0.3, 0.14, C.accent);
+      }
+      if (spec.mustache && plan === 'humanoid') box(0, 1.62, 0.28, 0.28, 0.08, 0.05, C.dark);
+      if (spec.fangs) {
+        if (info) {
+          cone(-0.16, info.headY - 0.34, info.headZ + 0.55, 0.09, 0.26, 0.09, '#ffffff', PI, 0, 0);
+          cone(0.16, info.headY - 0.34, info.headZ + 0.55, 0.09, 0.26, 0.09, '#ffffff', PI, 0, 0);
+        } else if (plan === 'serpent') {
+          cone(-0.1, 0.42, 2.02, 0.07, 0.22, 0.07, '#ffffff', PI, 0, 0);
+          cone(0.1, 0.42, 2.02, 0.07, 0.22, 0.07, '#ffffff', PI, 0, 0);
+        } else if (plan === 'humanoid') {
+          cone(-0.07, 1.53, 0.28, 0.045, 0.13, 0.045, '#ffffff', PI, 0, 0);
+          cone(0.07, 1.53, 0.28, 0.045, 0.13, 0.045, '#ffffff', PI, 0, 0);
+        }
+      }
+      if (spec.tusks && info) {
+        cone(-0.3, info.headY - 0.26, info.headZ + 0.5, 0.11, 0.45, 0.11, '#e8e2d2', -0.8, 0, 0.25);
+        cone(0.3, info.headY - 0.26, info.headZ + 0.5, 0.11, 0.45, 0.11, '#e8e2d2', -0.8, 0, -0.25);
+      }
+      if (spec.trunk && info) {
+        cyl(0, info.headY - 0.5, info.headZ + 0.55, 0.2, 0.9, 0.2, C.main, 0.55, 0, 0);
+        ball(0, info.headY - 0.92, info.headZ + 0.82, 0.24, 0.22, 0.24, C.dark);
+      }
+      if (spec.beak && info) cone(0, info.headY - 0.02, info.headZ + 0.62, 0.4, 0.72, 0.4, C.accent, PI / 2, 0, 0);
+      if (spec.tongue && info) {
+        box(0, info.headY - 0.32, info.headZ + 0.66, 0.09, 0.04, 0.5, '#e5342b', 0.15, 0, 0);
+        box(-0.08, info.headY - 0.36, info.headZ + 0.9, 0.05, 0.035, 0.22, '#e5342b', 0.15, 0.4, 0);
+        box(0.08, info.headY - 0.36, info.headZ + 0.9, 0.05, 0.035, 0.22, '#e5342b', 0.15, -0.4, 0);
+      }
+      if (spec.whiskers && plan !== 'quadruped') {
+        var hf2 = lm.headFront;
+        for (var wi = -1; wi <= 1; wi += 2) {
+          for (var wj = 0; wj < 3; wj++) {
+            box(wi * 0.42, hf2[1] - 0.12 + (wj - 1) * 0.07, hf2[2] + 0.05, 0.5, 0.03, 0.03, '#e9e4d0', 0, wi * (0.5 - wj * 0.12), 0);
+          }
+        }
+      }
+      if (spec.shell) {
+        if (info) ball(0, info.bodyY + info.bodyH / 2 + 0.08, -0.15, info.bodyW + 0.18, 0.6, info.bodyL * 0.82, C.accent);
+        else if (plan === 'blob') ball(0, 1.15, -0.1, 1.2, 0.7, 1.2, C.accent);
+      }
+      if (spec.claws) {
+        if (info) {
+          for (var cs = -1; cs <= 1; cs += 2) for (var cj = 0; cj < 3; cj++) {
+            cone(cs * (info.bodyW / 2 - 0.16) + (cj - 1) * 0.16, 0.1, info.bodyL / 2 - 0.02, 0.07, 0.24, 0.07, '#e8e2d2', PI / 2, 0, 0);
+          }
+        } else if (plan === 'humanoid') {
+          for (var hs = -1; hs <= 1; hs += 2) for (var hj2 = 0; hj2 < 3; hj2++) {
+            box(hs * 0.44 + (hj2 - 1) * 0.07, 0.56, 0.22, 0.035, 0.28, 0.035, '#d8dee6', 1.1, 0, 0);
+          }
+        }
+      }
+      if (plan === 'insect' && spec.stripes) {
+        ball(0, 0.58, -0.42, 0.72, 0.66, 0.16, C.dark);
+        ball(0, 0.6, -0.72, 0.68, 0.62, 0.15, C.dark);
+      }
+      if (plan === 'insect' && spec.legs && spec.legs > 6) {
+        cyl(-0.44, 0.3, 0.05, 0.06, 0.7, 0.06, C.dark, 0, 0, 0.8);
+        cyl(0.44, 0.3, 0.05, 0.06, 0.7, 0.06, C.dark, 0, 0, -0.8);
+      }
+      if (spec.tail === 'sting') {
+        if (plan === 'insect') cone(0, 0.52, -1.15, 0.12, 0.4, 0.12, C.dark, -1.2, 0, 0);
+        else if (plan === 'serpent') ball(0, 0.42, -1.98, 0.26, 0.26, 0.3, C.accent);
+        else if (info) cone(0, info.bodyY - 0.3, -info.bodyL / 2 - 1.55, 0.16, 0.5, 0.16, C.accent, -2.1, 0, 0);
+        else if (plan === 'humanoid') cone(0, 0.5, -0.62, 0.13, 0.42, 0.13, C.dark, -2.0, 0, 0);
+      } else if (plan === 'humanoid' && spec.tail && spec.tail !== 'none') {
+        if (spec.tail === 'long') cyl(0, 0.55, -0.3, 0.12, 0.95, 0.12, C.main, -0.65, 0, 0);
+        else if (spec.tail === 'bushy') ball(0, 0.85, -0.42, 0.5, 0.55, 0.6, C.accent);
+        else if (spec.tail === 'up') cyl(0, 1.0, -0.35, 0.12, 0.7, 0.12, C.main, -0.5, 0, 0);
+      }
+
+      // accessories
+      var accs = spec.accessories || [];
+      for (var ai = 0; ai < accs.length; ai++) {
+        var acc = accs[ai], ht2 = lm.headTop;
+        if (acc === 'crown') {
+          cyl(ht2[0], ht2[1] + 0.1, ht2[2], 0.52, 0.2, 0.52, '#f2c230');
+          cone(ht2[0] - 0.18, ht2[1] + 0.28, ht2[2], 0.12, 0.26, 0.12, '#f2c230');
+          cone(ht2[0] + 0.18, ht2[1] + 0.28, ht2[2], 0.12, 0.26, 0.12, '#f2c230');
+          cone(ht2[0], ht2[1] + 0.3, ht2[2], 0.12, 0.3, 0.12, '#f2c230');
+        } else if (acc === 'hat') {
+          cyl(ht2[0], ht2[1] + 0.06, ht2[2], 0.72, 0.07, 0.72, C.dark);
+          cone(ht2[0], ht2[1] + 0.38, ht2[2], 0.5, 0.62, 0.5, C.dark, 0, 0, 0.1);
+        } else if (acc === 'cape') {
+          if (plan === 'humanoid') box(0, 1.05, -0.28, 0.78, 1.3, 0.06, C.accent, 0.1, 0, 0);
+          else if (info) box(0, info.bodyY + info.bodyH / 2 + 0.05, 0.1, info.bodyW + 0.05, 0.14, 1.0, C.accent);
+        } else if (acc === 'sword' && plan === 'humanoid') {
+          box(0.52, 0.88, 0.16, 0.07, 0.55, 0.04, '#c9ced6', 0, 0, 0.45);
+          box(0.63, 1.12, 0.18, 0.18, 0.06, 0.07, '#c9a227');
+        } else if (acc === 'gem') {
+          cone(lm.headFront[0], lm.headFront[1] + 0.34, lm.headFront[2] - 0.08, 0.17, 0.4, 0.17, C.accent, -0.5, 0, 0);
+        } else if (acc === 'scarf') {
+          if (plan === 'humanoid') box(0, 1.47, 0.05, 0.46, 0.16, 0.44, C.accent);
+          else if (info) box(0, info.headY - 0.3, info.headZ - 0.3, 0.52, 0.3, 0.5, C.accent, 0.4, 0, 0);
+        }
+      }
+
+      // glow sparkles
+      if (spec.glow) {
+        var ht3 = lm.headTop;
+        for (var gi = 0; gi < 3; gi++) {
+          ball(ht3[0] + (gi - 1) * 0.45, ht3[1] + 0.3 + Math.sin(t * 3 + gi * 2) * 0.07, ht3[2] + 0.15, 0.13, 0.13, 0.13, '#ffe9a8', 0, 0, 0, 0.75);
+        }
+      }
+
+      // elemental dressing from the fused/described traits
+      var els = (ent && ent.elements) || [];
+      var bk = lm.back;
+      var ei;
+      if (els.indexOf('fire') >= 0) {
+        cone(bk[0], bk[1] + 0.4, bk[2], 0.34, 0.9, 0.34, '#ff8c1a', -0.3, 0, 0);
+        cone(bk[0], bk[1] + 0.48, bk[2], 0.17, 0.55, 0.17, '#ffb03a', -0.3, 0, 0);
+        cone(bk[0] - 0.32, bk[1] + 0.24, bk[2] + 0.15, 0.25, 0.62, 0.25, '#ff8c1a', -0.2, 0, 0.25);
+        cone(bk[0] + 0.32, bk[1] + 0.24, bk[2] + 0.15, 0.25, 0.62, 0.25, '#ff8c1a', -0.2, 0, -0.25);
+      }
+      if (els.indexOf('water') >= 0) {
+        for (ei = 0; ei < 3; ei++) {
+          ball(bk[0] + (ei - 1) * 0.35, bk[1] + 0.3 + Math.sin(t * 2 + ei * 1.7) * 0.06, bk[2] + 0.2, 0.2, 0.2, 0.2, '#bfe9ff', 0, 0, 0, 0.65);
+        }
+      }
+      if (els.indexOf('earth') >= 0) {
+        ball(bk[0] - 0.25, bk[1] + 0.08, bk[2], 0.42, 0.34, 0.42, '#8d97a1');
+        ball(bk[0] + 0.28, bk[1] + 0.05, bk[2] - 0.2, 0.34, 0.28, 0.34, '#7d8595');
+      }
+    };
+
     R.tree = function (nm) {
       cyl(0, 0.85, 0, 0.55, 1.7, 0.55, '#7a5230');
       cyl(0, 1.75, 0, 0.38, 0.6, 0.38, '#8a5f38', 0, 0, 0.12);
@@ -1245,6 +2257,16 @@
       ball: R.ball, egg: R.egg, hat: R.hat, cap: R.cap, box: R.boxProp,
       chair: R.chair, table: R.table, beer: R.beer, volcano: R.volcano,
       island: R.island, bridge: R.bridge,
+      shrek: R.shrek, ben10: R.ben10, heatblast: R.heatblast, fourarms: R.fourarms,
+      xlr8: R.xlr8, ghostfreak: R.ghostfreak, diamondhead: R.diamondhead,
+      spiderman: R.spiderman, batman: R.batman, superman: R.superman, ironman: R.ironman,
+      hulk: R.hulk, captainamerica: R.captainamerica, thor: R.thor, flash: R.flash,
+      blackpanther: R.blackpanther, wolverine: R.wolverine, deadpool: R.deadpool,
+      joker: R.joker, wonderwoman: R.wonderwoman, harrypotter: R.harrypotter, hermione: R.hermione,
+      pikachu: R.pikachu, mario: R.mario, luigi: R.luigi, sonic: R.sonic, mickey: R.mickey,
+      spongebob: R.spongebob, bugsbunny: R.bugsbunny, donaldduck: R.donaldduck,
+      naruto: R.naruto, goku: R.goku, luffy: R.luffy, godzilla: R.godzilla, kingkong: R.gorilla,
+      elsa: R.elsa, jacksparrow: R.jacksparrow, terminator: R.terminator,
       cloud: R.sky, mist: R.sky, fog: R.sky, storm: R.sky, ghost: R.sky,
       sun: R.sky, moon: R.sky, rainbow: R.sky, lightning: R.sky,
       star: R.sky, comet: R.sky, dream: R.sky, spirit: R.sky, soul: R.sky
@@ -1260,11 +2282,12 @@
       car: R.vehicle, train: R.train, plane: R.plane, rocket: R.rocket, helicopter: R.helicopter,
       ball: R.ball, egg: R.egg, hat: R.hat, cap: R.cap, box: R.boxProp, chair: R.chair,
       table: R.table, beer: R.beer, volcano: R.volcano, island: R.island, bridge: R.bridge,
-      cloud: R.sky, star: R.sky, wood: R.rock, beast: null, prey: null, bird: null, flame: null, drop: null
+      cloud: R.sky, star: R.sky, wood: R.rock, person: function () { R.humanoid({}); }, beast: null, prey: null, bird: null, flame: null, drop: null
     };
 
     function buildOne(nm, ent) {
       if (nm === 'bison') nm = 'buffalo';
+      if (ent && ent.spec) { R.creature(ent.spec, ent); return; }
       var fn = NAMED[nm];
       if (fn) { fn(nm); return; }
       if (QUAD[nm]) {
@@ -1420,7 +2443,10 @@
     var name = (e.name || '').toLowerCase();
     var tokens = name.split(/\s+/).filter(Boolean);
 
-    if (tokens.length >= 2) {
+    if (e.spec) {
+      // Described creature: the spec IS the model (name may have spaces).
+      R.creature(e.spec, e);
+    } else if (tokens.length >= 2) {
       // FUSION: pick the more "creaturely" parent as the body, then apply
       // the other parent's traits (colors, wings, flames, rocks...).
       var pureWords = { fire: 1, flame: 1, water: 1, sea: 1, stone: 1, rock: 1, air: 1, wind: 1,
