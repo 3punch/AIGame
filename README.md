@@ -30,7 +30,8 @@ for this project: no WebGL, no libraries.
   Where they meet — steam and sparks.
 - **Click a being** (without dragging) to pluck it out of the world.
 - **undo** takes back your last word · **clear** empties the scene ·
-  **reset** births a fresh world on new land.
+  **reset** births a fresh world on new land · **sound** toggles the
+  synthesized effects and weather ambience.
 - **save** stores the world in this browser (localStorage).
   **share** copies a link encoding the whole world in the URL — a friend
   opens it as their own copy to poke at. No accounts, no live co-play.
@@ -53,7 +54,7 @@ Or just open `index.html` from disk in a browser.
 | `index.html`, `css/style.css` | Page shell: full-screen 3D canvas, god-speech dock, help, legend, camera hint chip. System fonts only, so it stays offline. |
 | `js/vocab.js` | 266-entry word→trait presets (elements, locomotion, instinct, flammability, size, glyph), Levenshtein fuzzy + plural matching, Persian aliases («اردک»→duck, «سنگ»→stone…), a 1,100+-fragment compositional describer (see below), substring heuristics for unknown words, and trait-merging for fusions. |
 | `js/models.js` | Blocky 3D models assembled from boxes/balls/cylinders/cones/wedges: duck (orange beak, flat feet), chicken (red comb), wolf, elephant (trunk & tusks), giraffe, penguin, crocodile, dragon, oak/pine/palm, house, sword… plus fusion modifiers (stone-grey wings, flame manes, fins). Animated: wing flap, gait, tail wag. |
-| `js/world.js` | The simulation: seeded 36×36 heightmap terrain (hills, cliffs, a pond basin, a highest peak); fire/water on the terrain grid (fire spreads & ignites, water flows downhill & pools, clash → steam); 3D entities with wander/hunt/flee/swim/settle instincts, satiation cooldowns so predators don't empty the world, undo history, and serialization. |
+| `js/world.js` | The simulation: seeded heightmap terrain (48×48 cells to start, growable to 128×128) (hills, cliffs, a pond basin, a highest peak); fire/water on the terrain grid (fire spreads & ignites, water flows downhill & pools, clash → steam); 3D entities with wander/hunt/flee/swim/settle instincts, satiation cooldowns so predators don't empty the world, undo history, and serialization. |
 | `js/render.js` | Software 3D renderer: perspective orbit camera, back-face culling, sun shading with distance haze, painter-sorted faces for terrain/water/fire cones/creatures/clouds, blob shadows, spawn-flash rings, steam/spark particles, sky gradient with sun. |
 | `js/share.js` | Save/load via localStorage and share-by-link (base64 world in the URL hash). |
 | `js/main.js` | Wiring: the command input, buttons, orbit/pinch camera, click-to-pluck picking (screen projection + terrain ray-march), toast, legend, and the requestAnimationFrame loop. No dependencies. |
@@ -79,6 +80,15 @@ Typing `lake` («دریاچه») or `sea` («دریا») digs a real pond in the
 right where you speak it and fills it with water, instead of raining
 material down. Earthquakes, dug ponds and map growth are all saved and
 shared with the world.
+
+## Sound
+
+Everything you hear is synthesized live with WebAudio — spawn pops,
+character chimes, explosion booms, thunder cracks, earthquake rumbles,
+fireworks sparkle, splashes, and rain/wind ambience that follows the
+weather. No audio files are ever downloaded; the dock's **sound**
+button mutes it. Under the hood the world just queues named cues
+(`boom`, `crack`, `rumble`...) and `js/sound.js` performs them.
 
 ## Famous characters
 

@@ -70,6 +70,7 @@
     this.rainbowT = 0; this.auroraT = 0; this.eclipseT = 0;
     this.tornadoT = 0; this.tornadoPower = 1; this.tornadoX = 0; this.tornadoZ = 0;
     this.hailT = 0; this.hailX = 0; this.hailZ = 0; this.fxQueue = [];
+    this.soundQueue = [];
     this.generateTerrain();
   }
 
@@ -181,12 +182,18 @@
     if (this.snowT > 0) parts.push('snowing');
     if (this.windT > 0 && this.stormT <= 0) parts.push('windy');
     if (this.fogT > 0) parts.push('foggy');
+    if (this.tornadoT > 0) parts.push('tornado');
+    if (this.hailT > 0) parts.push('hailing');
+    if (this.rainbowT > 0) parts.push('rainbow');
+    if (this.auroraT > 0) parts.push('aurora');
+    if (this.eclipseT > 0) parts.push('eclipse');
     if (this.isNight) parts.push('night');
     return parts.length ? ' · ' + parts.join(' · ') : '';
   };
 
   World.prototype.earthquake = function (power) {
     power = power || 1;
+    this.cue('rumble');
     this.shakeT = 1.8;
     this.shakeAmp = 2.3 * power;
     var epis = [], i;
@@ -245,6 +252,7 @@
       else this.water[id] = Math.max(this.water[id], Math.max(1, fill - 1));
     }
     this.recomputePeaks();
+    this.cue('splash');
     this.flashAt(x, this.heightAt(x, z) + 2, z, 4);
     for (var i = 0; i < 10; i++) {
       this.particles.push({ x: x + (Math.random() - 0.5) * R, y: this.heightAt(x, z) + 1.5, z: z + (Math.random() - 0.5) * R,
@@ -295,6 +303,7 @@
     }
     this.particles.length = 0;
     this.spawnHistory.length = 0;
+    this.cue('grow');
     this.recomputePeaks();
     return true;
   };
@@ -304,6 +313,10 @@
   // tornadoes, tsunamis, sky wonders...) built from particles, terrain,
   // weather and timed sky states. describeEvent() picks the kind;
   // applyEvent() makes it happen. ------------------------------------------
+  // Sound cues: the world narrates events; main.js plays them (sound.js).
+  World.prototype.cue = function (name) { if (this.soundQueue.length < 32) this.soundQueue.push(name); };
+  World.prototype.drainSounds = function () { var q = this.soundQueue; this.soundQueue = []; return q; };
+
   World.prototype.burst = function (x, y, z, n, type, speed, life, colors, r, upBias) {
     for (var i = 0; i < n; i++) {
       var a = Math.random() * Math.PI * 2;
@@ -352,6 +365,7 @@
     power = Math.max(0.4, power || 1);
     var y = this.heightAt(x, z);
     var R = 4 + power * 3.2;
+    this.cue('boom');
     this.flashAt(x, y + 2, z, 3 + power * 2.5);
     this.burst(x, y + 1.5, z, Math.round(26 * power), 'spark', 7 * power, 42, ['#ff9a3d', '#ffc93d', '#ff6a1a', '#ffffff'], 0.3, 3.5);
     this.burst(x, y + 1, z, Math.round(16 * power), 'dust', 4.5 * power, 62, ['#8a7a5f', '#6e6252', '#9c8a6d'], 1.25, 1.5);
@@ -375,6 +389,7 @@
 
   World.prototype.fireworkBurst = function (x, z, h, colors, power) {
     var y = this.heightAt(x, z) + h;
+    if (Math.random() < 0.5) this.cue('sparkle');
     this.flashAt(x, y, z, 1.8 + power);
     this.burst(x, y, z, Math.round(30 * power), 'spark', 5.5 * power, 68, colors, 0.3, 0);
     if (power > 0.55) this.scheduleFx(0.5, 'fireworkBurst', [x, z, Math.max(6, h - 3.5), colors, power * 0.55]);
@@ -438,6 +453,7 @@
   };
 
   World.prototype.eruption = function (power) {
+    this.cue('rumble');
     var px = this.peak.x, pz = this.peak.z;
     for (var i = 0; i < 5; i++) this.scheduleFx(i * 0.4, 'eruptBurst', [px, pz, power]);
     var c = this.cellOf(px, pz);
@@ -451,6 +467,7 @@
   World.prototype.confettiPop = function (x, z, cols) {
     var y = this.heightAt(x, z) + 4 + Math.random() * 2.5;
     this.burst(x, y, z, 22, 'confetti', 3.4, 115, cols, 0.35, 2.2);
+    if (Math.random() < 0.35) this.cue('sparkle');
     this.flashAt(x, y, z, 1.3);
   };
 
@@ -481,11 +498,14 @@
   World.prototype.tornado = function (power) {
     var c = this.randomPoint(14);
     this.tornadoX = c.x; this.tornadoZ = c.z;
+    this.cue('whoosh');
     this.tornadoT = 7 * power;
     this.tornadoPower = power;
   };
 
   World.prototype.tsunami = function (power) {
+    this.cue('whoosh');
+    this.cue('splash');
     this.makePond(this.basin.x, this.basin.z, Math.round(6 + power * 4), 4);
     this.flood();
     var bx = this.basin.x, bz = this.basin.z;
@@ -496,6 +516,7 @@
 
   World.prototype.lightningStrike = function (power) {
     var c = this.randomPoint(8);
+    this.cue('crack');
     this.lightning = 1;
     var y = this.heightAt(c.x, c.z);
     this.flashAt(c.x, y + 4, c.z, 3 + power);
@@ -716,6 +737,7 @@
       var prec = { entities: [], changes: [], heightsBackup: null };
       var pphr = this.spawnPoint(phrase);
       var ephr = this.addEntity(phrase, pphr.x, pphr.z, prec);
+      this.cue('chime');
       this.spawnHistory.push(prec);
       this.flashAt(ephr.x, ephr.y + 1.5, ephr.z, 2.5);
       return ephr;
@@ -750,6 +772,7 @@
         var orec = { entities: [], changes: [], heightsBackup: null };
         var op = this.spawnPoint(obDesc);
         var oe = this.addEntity(obDesc, op.x, op.z, orec);
+        this.cue('pop');
         this.spawnHistory.push(orec);
         this.flashAt(oe.x, oe.y + 1.5, oe.z, 2.5);
         return oe;
@@ -758,6 +781,7 @@
         var drec = { entities: [], changes: [], heightsBackup: null };
         var dp = this.spawnPoint(crDesc);
         var de = this.addEntity(crDesc, dp.x, dp.z, drec);
+        this.cue('pop');
         this.spawnHistory.push(drec);
         this.flashAt(de.x, de.y + 1.5, de.z, 2.5);
         return de;
@@ -772,6 +796,7 @@
       var fused = global.Vocab.merge(global.Vocab.get(words[0]), global.Vocab.get(words[1]));
       var p0 = this.spawnPoint(fused);
       var e0 = this.addEntity(fused, p0.x, p0.z, record);
+      this.cue('pop');
       this.spawnHistory.push(record);
       this.flashAt(e0.x, e0.y + 1.5, e0.z, 2.5);
       return e0;
@@ -803,6 +828,7 @@
           else if (!this.water[id]) this.fire[id] = FIRE_MAX;
         }
       }
+      this.cue(isWater ? 'splash' : 'crack');
       this.spawnHistory.push(record);
       this.flashAt(mx, this.heightAt(mx, mz) + 1.5, mz, 3);
       return null;
@@ -810,6 +836,7 @@
 
     var p1 = this.spawnPoint(t);
     var ent = this.addEntity(t, p1.x, p1.z, record);
+    this.cue('pop');
     this.spawnHistory.push(record);
     this.flashAt(ent.x, ent.y + 1.5, ent.z, 2.5);
     return ent;
@@ -883,6 +910,7 @@
   World.prototype.undo = function () {
     var rec = this.spawnHistory.pop();
     if (!rec) return false;
+    this.cue('pop');
     var ids = rec.entities;
     this.entities = this.entities.filter(function (e) { return ids.indexOf(e.id) < 0; });
     for (var i = 0; i < rec.changes.length; i++) {

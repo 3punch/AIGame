@@ -16,6 +16,7 @@
     var help = document.getElementById('help');
     var legend = document.getElementById('legend');
 
+    var Sound = Game.Sound || null;
     var world = new Game.World();
     var renderer = new Game.Renderer(canvas);
 
@@ -32,11 +33,21 @@
     buildLegend();
     updateHint();
 
+    var btnSound = byId('btn-sound');
+    if (btnSound && Sound) {
+      btnSound.addEventListener('click', function () {
+        Sound.resume();
+        var m = Sound.setMuted(!Sound.muted);
+        btnSound.textContent = m ? 'sound: off' : 'sound: on';
+      });
+    }
+
     // ---- input: speak a word into the void ----
     input.addEventListener('keydown', function (ev) {
       if (ev.key === 'Enter') {
         var text = input.value.trim();
         if (!text) return;
+        if (Sound) Sound.resume();
         var res = world.spawnWord(text);
         if (res && res.msg) showToast(res.msg);
         else if (res && res.fa) showToast('✦ ' + res.fa + '!');
@@ -94,6 +105,7 @@
     function bumpInteract() { lastInteract = performance.now(); }
 
     canvas.addEventListener('pointerdown', function (ev) {
+      if (Sound) Sound.resume();
       canvas.setPointerCapture(ev.pointerId);
       pointers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
       if (pointers.size === 1) {
@@ -190,6 +202,11 @@
       last = now;
       if (now - lastInteract > 4500) renderer.azimuth += dt * 0.045;
       world.tick(dt);
+      if (Sound) {
+        var qs = world.drainSounds();
+        for (var si = 0; si < qs.length; si++) Sound.play(qs[si]);
+        Sound.update(world);
+      }
       renderer.draw(world, dt);
       requestAnimationFrame(frame);
     }
@@ -203,7 +220,7 @@
     function normV(v) { var l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; }
     function updateHint() {
       var c = world.countFireWater();
-      hint.textContent = world.entities.length + ' beings · ' + c.fire + ' fire · ' + c.water + ' water cells' + world.weatherLabel();
+      hint.textContent = world.entities.length + ' beings · ' + c.fire + ' fire · ' + c.water + ' water cells · ' + world.GW + '×' + world.GZ + world.weatherLabel();
     }
     function showToast(msg) {
       toast.textContent = msg;
