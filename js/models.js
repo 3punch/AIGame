@@ -1655,6 +1655,7 @@
           mane: spec.mane ? C.accent : null,
           stripes: spec.stripes ? { count: 5, color: C.accent } : null,
           spots: spec.scales ? [[0.35, 0.15, 0.45, 0.4], [-0.35, -0.05, 0.5, 0.45], [0, -0.3, 0.4, 0.4]] : null,
+          spotColor: C.dark,
           neckLen: spec.neck ? 1.15 : undefined,
           whiskers: spec.whiskers
         });

@@ -747,6 +747,438 @@
     'درنده':1,'شکارچی':1,'قاتل':1,'چنگال':1,'نیش':1
   });
 
+
+  // --- MASSIVE LEXICON EXPANSION -------------------------------------------
+  // Hundreds of extra meaning fragments (EN + FA). Every fragment multiplies
+  // the space of buildable beings: plans x palettes x parts x counts x sizes
+  // x colors x elements runs into the millions of distinct creatures, and
+  // morphology (saurus-, ptera-, hydro-, -mahi...) recognises compounds that
+  // were never listed at all. extendDict never overwrites the hand-tuned
+  // originals above.
+  function extendDict(target, extra) {
+    var ex = normDict(extra);
+    for (var k in ex) if (ex.hasOwnProperty(k) && !target.hasOwnProperty(k)) target[k] = ex[k];
+  }
+
+  extendDict(PLAN_WORDS, {
+    // quadrupeds: rodents, small mammals, cats, dogs, hoofed beasts, primates
+    fox:'quadruped', rat:'quadruped', mouse:'quadruped', hamster:'quadruped', gerbil:'quadruped',
+    squirrel:'quadruped', chipmunk:'quadruped', porcupine:'quadruped', beaver:'quadruped',
+    otter:'quadruped', ferret:'quadruped', weasel:'quadruped', mink:'quadruped', mole:'quadruped',
+    hedgehog:'quadruped', shrew:'quadruped', marmot:'quadruped', cheetah:'quadruped', leopard:'quadruped',
+    jaguar:'quadruped', panther:'quadruped', lynx:'quadruped', cougar:'quadruped', puma:'quadruped',
+    ocelot:'quadruped', serval:'quadruped', hyena:'quadruped', jackal:'quadruped', coyote:'quadruped',
+    dingo:'quadruped', mongoose:'quadruped', meerkat:'quadruped', badger:'quadruped', wolverine:'quadruped',
+    antelope:'quadruped', gazelle:'quadruped', impala:'quadruped', wildebeest:'quadruped', gnu:'quadruped',
+    okapi:'quadruped', bison:'quadruped', yak:'quadruped', reindeer:'quadruped', caribou:'quadruped',
+    elk:'quadruped', stag:'quadruped', ibex:'quadruped', mare:'quadruped', stallion:'quadruped',
+    foal:'quadruped', colt:'quadruped', pony:'quadruped', mule:'quadruped', mustang:'quadruped',
+    ox:'quadruped', baboon:'quadruped', mandrill:'quadruped', chimp:'quadruped', bonobo:'quadruped',
+    orangutan:'quadruped', gibbon:'quadruped', lemur:'quadruped', marmoset:'quadruped',
+    aardvark:'quadruped', armadillo:'quadruped', pangolin:'quadruped', sloth:'quadruped',
+    anteater:'quadruped', platypus:'quadruped', echidna:'quadruped', wombat:'quadruped',
+    koala:'quadruped', wallaby:'quadruped', quokka:'quadruped', capybara:'quadruped',
+    panda:'quadruped', raccoon:'quadruped', skunk:'quadruped', opossum:'quadruped',
+    walrus:'quadruped', sealion:'quadruped', sabertooth:'quadruped', mammoth:'quadruped',
+    cerberus:'quadruped', manticore:'quadruped', wyvern:'quadruped', drake:'quadruped',
+    fenrir:'quadruped', jackalope:'quadruped', chupacabra:'quadruped', kitsune:'quadruped',
+    tanuki:'quadruped', qilin:'quadruped', crocodile:'quadruped', alligator:'quadruped',
+    // morphology: anything ending in -saurus / containing dino- is a great beast
+    saurus:'quadruped', dino:'quadruped',
+    // birds
+    heron:'bird', egret:'bird', ibis:'bird', pelican:'bird', albatross:'bird', condor:'bird',
+    kestrel:'bird', osprey:'bird', buzzard:'bird', woodpecker:'bird', toucan:'bird', hornbill:'bird',
+    puffin:'bird', quail:'bird', pheasant:'bird', grouse:'bird', peafowl:'bird', lyrebird:'bird',
+    cassowary:'bird', emu:'bird', kiwi:'bird', shoebill:'bird', magpie:'bird', finch:'bird',
+    canary:'bird', hummingbird:'bird', swift:'bird', swallow:'bird', lark:'bird', nightingale:'bird',
+    thrush:'bird', blackbird:'bird', starling:'bird', sunbird:'bird', kookaburra:'bird',
+    cockatoo:'bird', macaw:'bird', lovebird:'bird', quetzal:'bird', grebe:'bird', coot:'bird',
+    sandpiper:'bird', plover:'bird', lapwing:'bird', gull:'bird', tern:'bird', loon:'bird',
+    petrel:'bird', shearwater:'bird', gannet:'bird', cormorant:'bird', frigatebird:'bird',
+    dodo:'bird', moa:'bird', harpy:'bird', roc:'bird', thunderbird:'bird', ptera:'bird',
+    // fish & sea life
+    tuna:'fish', mackerel:'fish', sardine:'fish', anchovy:'fish', herring:'fish',
+    anglerfish:'fish', stingray:'fish', manta:'fish', skate:'fish', flounder:'fish',
+    halibut:'fish', bass:'fish', perch:'fish', pike:'fish', carp:'fish', tilapia:'fish',
+    koi:'fish', guppy:'fish', piranha:'fish', barracuda:'fish', swordfish:'fish',
+    marlin:'fish', grouper:'fish', snapper:'fish', puffer:'fish', lionfish:'fish',
+    clownfish:'fish', mullet:'fish', sturgeon:'fish', coelacanth:'fish', hagfish:'fish',
+    lamprey:'fish', mudskipper:'fish', narwhal:'fish', beluga:'fish', orca:'fish',
+    porpoise:'fish', manatee:'fish', dugong:'fish', seahorse:'fish', leviathan:'fish',
+    // serpents, reptiles, amphibians
+    adder:'serpent', mamba:'serpent', rattlesnake:'serpent', kingsnake:'serpent',
+    coralsnake:'serpent', anaconda:'serpent', boa:'serpent', seasnake:'serpent',
+    lizard:'serpent', gecko:'serpent', chameleon:'serpent', iguana:'serpent', skink:'serpent',
+    monitor:'serpent', salamander:'serpent', newt:'serpent', axolotl:'serpent', lindworm:'serpent',
+    jormungandr:'serpent', frog:'quadruped', toad:'quadruped',
+    // insects, arachnids, crustaceans
+    cicada:'insect', earwig:'insect', silverfish:'insect', cockroach:'insect', roach:'insect',
+    termite:'insect', dragonfly:'insect', damselfly:'insect', mayfly:'insect', horsefly:'insect',
+    mosquito:'insect', gnat:'insect', mantis:'insect', tarantula:'insect', millipede:'insect',
+    glowworm:'insect', ladybird:'insect', aphid:'insect', louse:'insect', flea:'insect',
+    caterpillar:'insect', larva:'insect', crab:'insect', lobster:'insect', shrimp:'insect',
+    prawn:'insect', krill:'insect', isopod:'insect',
+    // people & humanoids
+    sailor:'humanoid', soldier:'humanoid', doctor:'humanoid', teacher:'humanoid', farmer:'humanoid',
+    baker:'humanoid', chef:'humanoid', artist:'humanoid', painter:'humanoid', singer:'humanoid',
+    dancer:'humanoid', actor:'humanoid', athlete:'humanoid', runner:'humanoid', swimmer:'humanoid',
+    pilot:'humanoid', hunter:'humanoid', fisherman:'humanoid', shepherd:'humanoid',
+    emperor:'humanoid', sultan:'humanoid', pharaoh:'humanoid', priest:'humanoid', monk:'humanoid',
+    nun:'humanoid', warrior:'humanoid', gladiator:'humanoid', archer:'humanoid', mage:'humanoid',
+    sorcerer:'humanoid', warlock:'humanoid', shaman:'humanoid', druid:'humanoid', bard:'humanoid',
+    rogue:'humanoid', assassin:'humanoid', thief:'humanoid', bandit:'humanoid', outlaw:'humanoid',
+    detective:'humanoid', officer:'humanoid', policeman:'humanoid', policewoman:'humanoid',
+    firefighter:'humanoid', scientist:'humanoid', inventor:'humanoid', engineer:'humanoid',
+    mechanic:'humanoid', blacksmith:'humanoid', carpenter:'humanoid', plumber:'humanoid',
+    baby:'humanoid', child:'humanoid', kid:'humanoid', alien:'humanoid', martian:'humanoid',
+    djinn:'humanoid', genie:'humanoid', werewolf:'humanoid', mummy:'humanoid', skeleton:'humanoid',
+    golem:'humanoid', automaton:'humanoid', android:'humanoid', cyborg:'humanoid', sprite:'humanoid',
+    dryad:'humanoid', naiad:'humanoid', nereid:'humanoid', valkyrie:'humanoid', amazon:'humanoid',
+    siren:'humanoid', faun:'humanoid', satyr:'humanoid', dwarf:'humanoid', hobbit:'humanoid',
+    gnome:'humanoid', leprechaun:'humanoid', orc:'humanoid', banshee:'humanoid', yeti:'humanoid',
+    bigfoot:'humanoid', snowman:'humanoid', merman:'humanoid',
+    // blobs & sea blobs
+    ooze:'blob', amoeba:'blob', anemone:'blob', coral:'blob', barnacle:'blob', oyster:'blob',
+    mussel:'blob', clam:'blob', scallop:'blob', snail:'blob', slug:'blob', sponge:'blob',
+    urchin:'blob', jelly:'blob', leech:'blob', octopus:'blob', squid:'blob',
+    cuttlefish:'blob', nautilus:'blob',
+    // Persian — quadrupeds
+    'سیاهگوش':'quadruped','پلنگ':'quadruped','یوزپلنگ':'quadruped','گورکن':'quadruped',
+    'راسو':'quadruped','سمور':'quadruped','سنجاب':'quadruped','موش':'quadruped','همستر':'quadruped',
+    'جوجه‌تیغی':'quadruped','خارپشت':'quadruped','کرگدن':'quadruped','شامپانزه':'quadruped',
+    'اورانگوتان':'quadruped','لمور':'quadruped','آهو':'quadruped','غزال':'quadruped',
+    'گاومیش':'quadruped','گوساله':'quadruped','بره':'quadruped','بزغاله':'quadruped',
+    'لاما':'quadruped','آلپاکا':'quadruped','یاک':'quadruped','پاندا':'quadruped',
+    'گوریل' :'quadruped','والروس':'quadruped','فوک':'quadruped',
+    // Persian — birds
+    'مرغابی':'bird','کبک':'bird','بلدرچین':'bird','قرقاول':'bird','پلیکان':'bird',
+    'آلباتروس':'bird','کندور':'bird','لک‌لک':'bird','حواصیل':'bird','درنا':'bird',
+    'کرکس':'bird','لاشخور':'bird','دارکوب':'bird','توکان':'bird','پفین':'bird','هدهد':'bird',
+    'قناری':'bird','بلبل':'bird','قمری':'bird','فاخته':'bird','پرستو':'bird','چلچله':'bird','زاغ':'bird',
+    // Persian — fish & sea
+    'کپور':'fish','سفره‌ماهی':'fish','اختاپوس':'blob','اسکویید':'blob','قزلآلا':'fish',
+    // Persian — serpents & reptiles
+    'بوآ':'serpent','پیتون':'serpent','آناکوندا':'serpent','کبری':'serpent','لاک‌پشت':'quadruped',
+    'سنگ‌پشت':'quadruped','آفتاب‌پرست':'serpent','مارمولک':'serpent','وزغ':'quadruped',
+    'قورباغه':'quadruped','سمندر':'serpent','سوسمار':'serpent','تمساح':'quadruped','کروکودیل':'quadruped',
+    // Persian — insects & sea creepy-crawlies
+    'خرچنگ':'insect','میگو':'insect','پشه':'insect','هزارپا':'insect','خرخاکی':'insect',
+    'رتیل':'insect','کژدم':'insect','پیله':'blob','اسفنج':'blob','مرجان':'blob','شقایق':'blob',
+    // Persian — people
+    'دزد':'humanoid','راهزن':'humanoid','پزشک':'humanoid','معلم':'humanoid','کشاورز':'humanoid',
+    'نانوا':'humanoid','آشپز':'humanoid','ماهیگیر':'humanoid','چوپان':'humanoid','سرباز':'humanoid',
+    'امپراتور':'humanoid','وزیر':'humanoid','فرعون':'humanoid','قهرمان':'humanoid','پهلوان':'humanoid',
+    'دلاور':'humanoid','انسان':'humanoid','آدم':'humanoid','فضایی':'humanoid','بیگانه':'humanoid',
+    'کوتوله':'humanoid','شکارچی':'humanoid','کودک':'humanoid'
+  });
+
+  extendDict(PALETTES, {
+    zebra:{main:'#f5f7fa',belly:'#ffffff',dark:'#23242c',accent:'#141414',stripes:true},
+    giraffe:{main:'#e8b45a',belly:'#f7e3b0',dark:'#8a5a28',accent:'#6e3f16',scales:true},
+    cheetah:{main:'#eec27a',belly:'#fbf3dd',dark:'#8a5a28',accent:'#2b2018',scales:true},
+    leopard:{main:'#e0a44a',belly:'#f7ecd4',dark:'#7a4a1e',accent:'#3a2c1c',scales:true},
+    jaguar:{main:'#d4903a',belly:'#f2ddba',dark:'#6e3f16',accent:'#2b2018',scales:true},
+    panther:{main:'#24242e',belly:'#3a3a48',dark:'#101016',accent:'#0a0a0e'},
+    hyena:{main:'#c9a876',belly:'#e8dcc0',dark:'#7a5c36',accent:'#453322',spikes:true,mane:true},
+    kangaroo:{main:'#c9a876',belly:'#f2e8d8',dark:'#7a5c36',accent:'#5d4630',ears:'long',tail:'long'},
+    koala:{main:'#9aa3ad',belly:'#dfe6ec',dark:'#5d6670',accent:'#3a3f4a'},
+    panda:{main:'#f5f7fa',belly:'#ffffff',dark:'#23242c',accent:'#141414'},
+    raccoon:{main:'#9aa3ad',belly:'#dfe6ec',dark:'#5d6670',accent:'#23242c',tail:'bushy'},
+    skunk:{main:'#23242c',belly:'#3a3a48',dark:'#101016',accent:'#f5f7fa',stripes:true,tail:'bushy'},
+    hedgehog:{main:'#8a6a45',belly:'#d8c9ae',dark:'#453322',accent:'#e8e2d2',spikes:true},
+    porcupine:{main:'#6e5138',belly:'#b08a5e',dark:'#2b2018',accent:'#e8e2d2',spikes:true,mane:true},
+    beaver:{main:'#8a5a34',belly:'#c9a876',dark:'#453322',accent:'#2b2018'},
+    otter:{main:'#7a5230',belly:'#c9a876',dark:'#3a2c1c',accent:'#e8dcc0'},
+    badger:{main:'#8a8f98',belly:'#e8e2d2',dark:'#23242c',accent:'#f5f7fa',stripes:true},
+    wolverine:{main:'#6e5138',belly:'#b08a5e',dark:'#2b2018',accent:'#141414',predator:true},
+    mongoose:{main:'#a98a68',belly:'#d8c9ae',dark:'#5d4630',accent:'#3a2c1c'},
+    meerkat:{main:'#d8b98a',belly:'#f7ecd4',dark:'#8a5a28',accent:'#453322',stripes:true},
+    coyote:{main:'#b08954',belly:'#e8dcc0',dark:'#6e4f30',accent:'#3a2c1c'},
+    jackal:{main:'#c9a876',belly:'#eed9ae',dark:'#7a5c36',accent:'#2b2018'},
+    antelope:{main:'#c9974f',belly:'#f2e3c8',dark:'#7a4a1e',accent:'#f7f7f2',horns:2},
+    gazelle:{main:'#dca85c',belly:'#f7ecd4',dark:'#8a5a28',accent:'#ffffff',horns:2},
+    impala:{main:'#c98d45',belly:'#f7e3c3',dark:'#6e4a26',accent:'#ffffff',horns:2},
+    wildebeest:{main:'#6b5a48',belly:'#9a8a7a',dark:'#3a2c20',accent:'#e8e2d2',horns:2,mane:true},
+    okapi:{main:'#4a2c33',belly:'#e8e2d2',dark:'#2b1418',accent:'#f5f7fa',stripes:true},
+    bison:{main:'#6e4a2c',belly:'#a87c50',dark:'#3a2415',accent:'#2b2018',horns:2,mane:true},
+    yak:{main:'#4a3b2c',belly:'#7a6a55',dark:'#2b2018',accent:'#d8c9ae',horns:2,mane:true},
+    buffalo:{main:'#5d5148',belly:'#8a7d70',dark:'#33291f',accent:'#d8c9ae',horns:2},
+    moose:{main:'#6e4a2c',belly:'#a87c50',dark:'#3a2415',accent:'#c9a876',antlers:true},
+    elk:{main:'#8a6a45',belly:'#d8c9ae',dark:'#4a3420',accent:'#e8e2d2',antlers:true},
+    reindeer:{main:'#9a7a52',belly:'#e8dcc0',dark:'#5d4630',accent:'#f5f7fa',antlers:true},
+    caribou:{main:'#8a7358',belly:'#e8dcc0',dark:'#4a3b2c',accent:'#f5f7fa',antlers:true},
+    ibex:{main:'#9a8a7a',belly:'#e8e2d2',dark:'#5d5148',accent:'#d8c9ae',horns:2},
+    baboon:{main:'#9a8a7a',belly:'#d8c9ae',dark:'#5d5148',accent:'#3a5a8a',mane:true},
+    mandrill:{main:'#7a6a8a',belly:'#c9b8d8',dark:'#3a2c4a',accent:'#c1272d',mane:true},
+    chimp:{main:'#5d4630',belly:'#a87c50',dark:'#2b2018',accent:'#e8b48c'},
+    orangutan:{main:'#c96a2e',belly:'#e8a86a',dark:'#7a3f16',accent:'#f2c9a8'},
+    gibbon:{main:'#2b2b33',belly:'#e8e2d2',dark:'#14161a',accent:'#f5f7fa'},
+    lemur:{main:'#b9c0c9',belly:'#f5f7fa',dark:'#5d6670',accent:'#23242c',stripes:true,tail:'bushy',ears:'long'},
+    aardvark:{main:'#c9a876',belly:'#e8dcc0',dark:'#8a6a45',accent:'#5d4630',ears:'long'},
+    armadillo:{main:'#9aa3ad',belly:'#c9b8a8',dark:'#5d6670',accent:'#e8b48c',shell:true},
+    pangolin:{main:'#8a7a5c',belly:'#c9b896',dark:'#5d4f38',accent:'#e8dcc0',scales:true,shell:true},
+    sloth:{main:'#8a7a5c',belly:'#b8a888',dark:'#4a3b2c',accent:'#a8c98a'},
+    anteater:{main:'#9a8a7a',belly:'#c9b896',dark:'#5d5148',accent:'#e8e2d2',tail:'bushy'},
+    platypus:{main:'#6e5a48',belly:'#a88a6a',dark:'#3a2c20',accent:'#e8b48c',beak:true},
+    echidna:{main:'#6e5138',belly:'#b08a5e',dark:'#2b2018',accent:'#e8dcc0',spikes:true},
+    wombat:{main:'#9a7a52',belly:'#c9a876',dark:'#5d4630',accent:'#2b2018'},
+    quokka:{main:'#b08954',belly:'#e8dcc0',dark:'#6e4f30',accent:'#f2e8d8'},
+    capybara:{main:'#9a6a3d',belly:'#c9a876',dark:'#5d3a1e',accent:'#2b2018'},
+    rat:{main:'#9aa3ad',belly:'#d8dde6',dark:'#5d6670',accent:'#f2a7b8',tail:'long'},
+    mouse:{main:'#b9c0c9',belly:'#f5f7fa',dark:'#7a828c',accent:'#f2a7b8',tail:'long'},
+    hamster:{main:'#e8b45a',belly:'#fbf3dd',dark:'#a87c2e',accent:'#ffffff'},
+    squirrel:{main:'#b46a35',belly:'#f2d8b8',dark:'#6e3f16',accent:'#ffffff',tail:'bushy'},
+    chipmunk:{main:'#c9974f',belly:'#f7ecd4',dark:'#7a4a1e',accent:'#ffffff',stripes:true,tail:'bushy'},
+    ferret:{main:'#e8d8c0',belly:'#ffffff',dark:'#b08954',accent:'#f2a0b5'},
+    weasel:{main:'#a85a2e',belly:'#f7e3c3',dark:'#6e3416',accent:'#ffffff'},
+    mink:{main:'#5d4630',belly:'#a87c50',dark:'#2b2018',accent:'#d8c9ae'},
+    mole:{main:'#5d6670',belly:'#8a97a3',dark:'#2b3440',accent:'#f2a7b8'},
+    marmot:{main:'#a88a68',belly:'#d8c9ae',dark:'#6b5138',accent:'#453322'},
+    ocelot:{main:'#e0a44a',belly:'#f7ecd4',dark:'#8a5a28',accent:'#2b2018',scales:true},
+    serval:{main:'#e8b45a',belly:'#fbf3dd',dark:'#a87c2e',accent:'#141414',ears:'long'},
+    cougar:{main:'#b08954',belly:'#e8dcc0',dark:'#6e4f30',accent:'#3a2c1c'},
+    gorilla:{main:'#3a3a42',belly:'#5d5d6b',dark:'#1c1c22',accent:'#8a8a96',ears:'none',bulk:1.3},
+    sabertooth:{main:'#d8b98a',belly:'#f7e3c3',dark:'#8a6a45',accent:'#f5f7fa',fangs:true},
+    mammoth:{main:'#7a5a3d',belly:'#a87c50',dark:'#453322',accent:'#e8e2d2',trunk:true,tusks:true,mane:true},
+    walrus:{main:'#9a7a5e',belly:'#c9a876',dark:'#5d4630',accent:'#f5f7fa',tusks:true},
+    seal:{main:'#9aa3ad',belly:'#dfe6ec',dark:'#5d6670',accent:'#f5f7fa'},
+    goat:{main:'#e8e2d2',belly:'#f7f3ea',dark:'#7a6a55',accent:'#5d4630',horns:2,beard:true},
+    sheep:{main:'#f7f3ea',belly:'#ffffff',dark:'#d8c9ae',accent:'#3a2c1c',mane:true},
+    llama:{main:'#e8dcc0',belly:'#f7eeda',dark:'#a88a68',accent:'#6b5138',neck:true,mane:true},
+    camel:{main:'#d8b98a',belly:'#eed9ae',dark:'#8a6a45',accent:'#5d4630',neck:true},
+    donkey:{main:'#9aa3ad',belly:'#d8dde6',dark:'#5d6670',accent:'#e8e2d2',ears:'long',mane:true},
+    boar:{main:'#5d4630',belly:'#8a6a45',dark:'#2b2018',accent:'#d8c9ae',tusks:true,mane:true},
+    rhino:{main:'#9aa3ad',belly:'#c3ccd4',dark:'#5d6670',accent:'#e8e2d2',horns:1,scales:true},
+    hippo:{main:'#b08a9a',belly:'#d8bcc9',dark:'#6e4a5a',accent:'#e8d8de',tusks:true},
+    // birds
+    peacock:{main:'#2b6ac8',belly:'#5ea8e8',dark:'#14407a',accent:'#2ea86a',crest:true,tail:'fan'},
+    flamingo:{main:'#ff8fc0',belly:'#ffc2da',dark:'#e05a8a',accent:'#23242c',beak:true},
+    ostrich:{main:'#8a7a68',belly:'#d8c9ae',dark:'#4a3b2c',accent:'#f5f7fa',neck:true},
+    emu:{main:'#7a6a55',belly:'#b8a888',dark:'#453322',accent:'#2b2018',neck:true},
+    puffin:{main:'#3a3f4a',belly:'#f5f7fa',dark:'#14161a',accent:'#ff8c1a',beak:true},
+    toucan:{main:'#23242c',belly:'#f5f7fa',dark:'#101016',accent:'#ffd83d',beak:true},
+    pelican:{main:'#f7f3ea',belly:'#ffffff',dark:'#d8c9ae',accent:'#ff8c1a',beak:true},
+    stork:{main:'#f5f7fa',belly:'#ffffff',dark:'#23242c',accent:'#c1272d',beak:true,neck:true},
+    heron:{main:'#9aa3ad',belly:'#e8e2d2',dark:'#5d6670',accent:'#ffd83d',beak:true,neck:true},
+    eagle:{main:'#7a5230',belly:'#c9a876',dark:'#453322',accent:'#f5f7fa',beak:true},
+    falcon:{main:'#8a97a3',belly:'#e8e2d2',dark:'#4a5560',accent:'#ffd83d',beak:true},
+    vulture:{main:'#3a2c20',belly:'#6e5138',dark:'#1c1410',accent:'#e8a88a',beak:true},
+    condor:{main:'#23242c',belly:'#3a3a48',dark:'#101016',accent:'#f5f7fa',beak:true},
+    woodpecker:{main:'#c1272d',belly:'#f7e3c3',dark:'#7a1a20',accent:'#23242c',crest:true,beak:true},
+    hummingbird:{main:'#2ec4a6',belly:'#bfeee2',dark:'#147a5e',accent:'#d44ac8',wings:'insect'},
+    kiwi:{main:'#7a5a3d',belly:'#a87c50',dark:'#453322',accent:'#e8dcc0',beak:true},
+    cassowary:{main:'#2b3a5e',belly:'#3a4a7a',dark:'#141c2e',accent:'#7fd4ff',crest:true,beak:true},
+    macaw:{main:'#2456c8',belly:'#e83a3a',dark:'#14407a',accent:'#ffd83d',beak:true},
+    cockatoo:{main:'#f5f7fa',belly:'#ffffff',dark:'#d8dde6',accent:'#ffd83d',crest:true,beak:true},
+    parrot:{main:'#3fa362',belly:'#bfe8c9',dark:'#1f6b3a',accent:'#e83a3a',beak:true},
+    canary:{main:'#ffd83d',belly:'#fff3b0',dark:'#f0b41f',accent:'#ff8c1a',beak:true},
+    swallow:{main:'#2b4a8a',belly:'#f5f7fa',dark:'#14407a',accent:'#c1272d',tail:'fan'},
+    quail:{main:'#b08954',belly:'#e8dcc0',dark:'#6e4f30',accent:'#2b2018',crest:true,beak:true},
+    pheasant:{main:'#c8432a',belly:'#e8c98a',dark:'#7a2415',accent:'#2ea86a',crest:true,beak:true,tail:'fan'},
+    turkey:{main:'#6e4a2c',belly:'#a87c50',dark:'#3a2415',accent:'#c1272d',tail:'fan',beak:true},
+    chicken:{main:'#f7f3ea',belly:'#ffffff',dark:'#d8c9ae',accent:'#c1272d',crest:true,beak:true},
+    rooster:{main:'#e05a2a',belly:'#f7e3c3',dark:'#8a3414',accent:'#2b6ac8',crest:true,beak:true,tail:'fan'},
+    goose:{main:'#e8e2d2',belly:'#f5f7fa',dark:'#a89a7a',accent:'#ff8c1a',beak:true,neck:true},
+    swan:{main:'#f5f7fa',belly:'#ffffff',dark:'#dfe6ec',accent:'#ff8c1a',beak:true,neck:true},
+    crane:{main:'#b9c0c9',belly:'#e8e2d2',dark:'#6b7a8a',accent:'#c1272d',beak:true,neck:true},
+    ibis:{main:'#f7f3ea',belly:'#ffffff',dark:'#d8c9ae',accent:'#c1272d',beak:true},
+    shoebill:{main:'#8aa3ad',belly:'#c9d8de',dark:'#4a5d66',accent:'#d8c9ae',beak:true},
+    kookaburra:{main:'#9a7a52',belly:'#f2e8d8',dark:'#5d4630',accent:'#7a3f16',beak:true},
+    gull:{main:'#dfe6ec',belly:'#ffffff',dark:'#9aa3ad',accent:'#ffd83d',beak:true},
+    albatross:{main:'#f5f7fa',belly:'#ffffff',dark:'#33333d',accent:'#f2a83a',beak:true,wings:'feather'},
+    dodo:{main:'#9a8a7a',belly:'#c9b896',dark:'#5d5148',accent:'#3a2c20',beak:true},
+    // fish & sea
+    tuna:{main:'#4a7ac8',belly:'#dfe9f7',dark:'#24447a',accent:'#c9ced6',scales:true},
+    salmon:{main:'#e88a7a',belly:'#f7d8c9',dark:'#a85a4a',accent:'#c9ced6',scales:true},
+    clownfish:{main:'#ff8c1a',belly:'#ffd8a8',dark:'#e06a08',accent:'#f5f7fa',stripes:true},
+    anglerfish:{main:'#3a3a48',belly:'#5d5d6b',dark:'#1c1c22',accent:'#bfe9ff',glow:true,spikes:true},
+    pufferfish:{main:'#c8c96a',belly:'#f2efc9',dark:'#8a8a3a',accent:'#ffffff',spikes:true},
+    lionfish:{main:'#e8735a',belly:'#f7e3c3',dark:'#a83a24',accent:'#f5f7fa',stripes:true,spikes:true},
+    barracuda:{main:'#9aa3ad',belly:'#e8e2d2',dark:'#5d6670',accent:'#dfe6ec',predator:true,fangs:true,scales:true},
+    swordfish:{main:'#5d7a9e',belly:'#dfe9f7',dark:'#2b4a66',accent:'#c9ced6',beak:true},
+    piranha:{main:'#a8b8a8',belly:'#e83a3a',dark:'#4a5d4a',accent:'#f5f7fa',fangs:true,predator:true},
+    carp:{main:'#9a8a4a',belly:'#d8c98a',dark:'#5d5228',accent:'#e8ddb0',scales:true},
+    koi:{main:'#f5f7fa',belly:'#ffcab0',dark:'#ff8c1a',accent:'#ff5a2a',scales:true},
+    goldfish:{main:'#ff9a2a',belly:'#ffd8a8',dark:'#e07a1a',accent:'#fff3e0'},
+    catfish:{main:'#7a828c',belly:'#c9ced6',dark:'#3a3f4a',accent:'#e8ddc9',whiskers:true},
+    sturgeon:{main:'#8a97a3',belly:'#c9ced6',dark:'#4a5560',accent:'#e8ddc9',scales:true},
+    orca:{main:'#23242c',belly:'#f5f7fa',dark:'#101016',accent:'#f5f7fa',predator:true},
+    narwhal:{main:'#b9c0c9',belly:'#e8e2d2',dark:'#6b7a8a',accent:'#f5f7fa',horns:1},
+    beluga:{main:'#f5f7fa',belly:'#ffffff',dark:'#dfe6ec',accent:'#bfe4ff'},
+    dolphin:{main:'#7d9ab8',belly:'#e8f2f9',dark:'#3e5d7a',accent:'#bfe4ff'},
+    stingray:{main:'#8a7a68',belly:'#e8dcc0',dark:'#4a3b2c',accent:'#2b2018',tail:'sting'},
+    manta:{main:'#2b3440',belly:'#f5f7fa',dark:'#14161a',accent:'#dfe6ec'},
+    manatee:{main:'#8a97a3',belly:'#c9ced6',dark:'#4a5560',accent:'#dfe6ec'},
+    squid:{main:'#e88a7a',belly:'#f7c9b8',dark:'#a85a4a',accent:'#ffd8a8',fins:true},
+    jellyfish:{main:'#f2a8c8',belly:'#ffd8e8',dark:'#d478a8',accent:'#bfe9ff',glow:true},
+    lobster:{main:'#c8432a',belly:'#e8735a',dark:'#7a2415',accent:'#ffb03a',claws:true,legs:10,predator:true},
+    shrimp:{main:'#f2a88a',belly:'#ffd8c9',dark:'#c96a4a',accent:'#ffffff',legs:10},
+    snail:{main:'#b8c98a',belly:'#e8f2c9',dark:'#6b8a4a',accent:'#8a5a34',shell:true},
+    slug:{main:'#e8a54a',belly:'#f7c98a',dark:'#a86a28',accent:'#d89a45'},
+    // reptiles & amphibians
+    python:{main:'#b8a86a',belly:'#e8ddb0',dark:'#6e5a34',accent:'#453322',scales:true},
+    rattlesnake:{main:'#a88a5c',belly:'#d8c9a8',dark:'#5d4a2c',accent:'#2b2018',scales:true,tail:'sting',predator:true},
+    mamba:{main:'#3a5a3a',belly:'#a8c98a',dark:'#1c2e1c',accent:'#ffd83d',predator:true},
+    anaconda:{main:'#4a6b3a',belly:'#9ab87a',dark:'#24351c',accent:'#d8c98a',scales:true},
+    boa:{main:'#c9a876',belly:'#eed9ae',dark:'#7a5a34',accent:'#453322',scales:true},
+    lizard:{main:'#5da244',belly:'#bfe3a8',dark:'#2e6b34',accent:'#ffd83d',scales:true},
+    gecko:{main:'#f2a54a',belly:'#ffd8a8',dark:'#c96a1e',accent:'#ffffff',scales:true},
+    chameleon:{main:'#5da244',belly:'#a8e08a',dark:'#2e6b34',accent:'#e8c54a',scales:true,crest:true},
+    iguana:{main:'#4a9e4a',belly:'#a8d89a',dark:'#276b27',accent:'#ffd83d',scales:true,crest:true,spikes:true},
+    skink:{main:'#8a9a8a',belly:'#d8e2d8',dark:'#4a5d4a',accent:'#c9ced6',scales:true},
+    toad:{main:'#8a9a4a',belly:'#d8e2b8',dark:'#4a5d28',accent:'#e8c54a',scales:true},
+    salamander:{main:'#e8732a',belly:'#2b2018',dark:'#a83e12',accent:'#23242c',scales:true},
+    axolotl:{main:'#ffb8d8',belly:'#ffd8ec',dark:'#e88ab8',accent:'#f5f7fa',crest:true},
+    crocodile:{main:'#6b8a4a',belly:'#b8c98a',dark:'#354d24',accent:'#f5f7fa',scales:true,fangs:true,spikes:true,predator:true},
+    alligator:{main:'#5d7a4a',belly:'#a8c98a',dark:'#2e4024',accent:'#f5f7fa',scales:true,fangs:true,predator:true},
+    tortoise:{main:'#9a7a45',belly:'#c9a86a',dark:'#5d4630',accent:'#e8dcc0',shell:true},
+    // insects & humanoids with signature looks
+    butterfly:{main:'#ff8c2a',belly:'#ffd8a8',dark:'#3a2c1c',accent:'#23242c',wings:'membrane'},
+    moth:{main:'#e8dcc0',belly:'#f7eeda',dark:'#7a6a4a',accent:'#b45fd8',wings:'membrane',antennae:true},
+    dragonfly:{main:'#2ec4b6',belly:'#bfeee8',dark:'#147a6e',accent:'#bfe9ff',wings:'insect',glow:true},
+    damselfly:{main:'#3e9be8',belly:'#bfe4ff',dark:'#1f5d8a',accent:'#bfe9ff',wings:'insect'},
+    mantis:{main:'#5da244',belly:'#bfe3a8',dark:'#2e6b34',accent:'#e8f2c9',crest:true,claws:true},
+    grasshopper:{main:'#6b9e3a',belly:'#c9e89a',dark:'#3a5d1c',accent:'#e8f2c9'},
+    cricket:{main:'#4a6b2e',belly:'#9ab87a',dark:'#24351c',accent:'#c9e89a'},
+    cicada:{main:'#3a5a2e',belly:'#8ab87a',dark:'#1c2e16',accent:'#e8a83a',wings:'insect'},
+    ladybug:{main:'#e83a2a',belly:'#f7e3c3',dark:'#a81a12',accent:'#23242c',shell:true,scales:true},
+    beetle:{main:'#3a4a8a',belly:'#5d7ac8',dark:'#1c2447',accent:'#bfe4ff',shell:true},
+    ant:{main:'#a83a2a',belly:'#d88a6a',dark:'#5d1e14',accent:'#f2a88a'},
+    termite:{main:'#e8dcc0',belly:'#f7eeda',dark:'#a89a7a',accent:'#c9a876'},
+    cockroach:{main:'#7a4a2b',belly:'#b08a5e',dark:'#3a2415',accent:'#d8a86a',antennae:true},
+    earwig:{main:'#8a5a34',belly:'#c9a876',dark:'#4a2c16',accent:'#e8b48c',claws:true,tail:'sting'},
+    tarantula:{main:'#5d4630',belly:'#9a7a52',dark:'#2b2018',accent:'#d8b98a',legs:8,predator:true,mane:true},
+    millipede:{main:'#8a3b2e',belly:'#c97a54',dark:'#4a2018',accent:'#e8a87a',legs:8},
+    wasp:{main:'#f2c230',belly:'#f7e3a1',dark:'#2b2018',accent:'#23242c',stripes:true,wings:'insect',tail:'sting',predator:true},
+    mosquito:{main:'#9aa3ad',belly:'#d8dde6',dark:'#4a5560',accent:'#c1272d',wings:'insect',legs:8},
+    caterpillar:{main:'#9ad84a',belly:'#c9eda8',dark:'#4a8a1e',accent:'#e8c54a',scales:true},
+    golem:{main:'#8a97a3',belly:'#c9ced6',dark:'#4a5560',accent:'#ffd83d',bulk:1.4},
+    skeleton:{main:'#e8e4da',belly:'#f5f1e6',dark:'#b8b0a0',accent:'#23242c'},
+    mummy:{main:'#e0d5bd',belly:'#f0e8d2',dark:'#a89a7a',accent:'#8a7a55'},
+    zombie:{main:'#8aa86a',belly:'#b8c98a',dark:'#4a5d34',accent:'#a81a12'},
+    vampire:{main:'#33333d',belly:'#e8e2d2',dark:'#14161a',accent:'#c1272d',fangs:true},
+    ghost:{main:'#e8f2f9',belly:'#ffffff',dark:'#b9d4e8',accent:'#7fd4ff',glow:true},
+    fairy:{main:'#ffb8d8',belly:'#ffe0f0',dark:'#e88ab8',accent:'#7fd4ff',wings:'membrane',glow:true},
+    slime:{main:'#7ac74a',belly:'#c9eda8',dark:'#3a7a1e',accent:'#bfe89a',glow:true},
+    amoeba:{main:'#b8e8d8',belly:'#e8f7f0',dark:'#5aa88a',accent:'#ffd8ec'},
+    sponge:{main:'#ffd83d',belly:'#fff3b0',dark:'#c9a81e',accent:'#e8c54a',scales:true},
+    coral:{main:'#ff7a5c',belly:'#ffc2b0',dark:'#c94a34',accent:'#ffd83d',crest:true},
+    anemone:{main:'#d478c8',belly:'#f2b8ec',dark:'#8a3f8a',accent:'#bfe9ff',crest:true},
+    // Persian signature looks
+    'ببر':{main:'#e08a3e',belly:'#f7ecd4',dark:'#3a2c1c',accent:'#141414',stripes:true},
+    'خرس':{main:'#7a5a3d',belly:'#b08a5e',dark:'#453322',accent:'#2b2018'},
+    'روباه':{main:'#e07a2e',belly:'#f7e8d8',dark:'#8a4a26',accent:'#f5f7fa'},
+    'زرافه':{main:'#e8b45a',belly:'#f7e3b0',dark:'#8a5a28',accent:'#6e3f16',scales:true},
+    'گورخر':{main:'#f5f7fa',belly:'#ffffff',dark:'#23242c',accent:'#141414',stripes:true},
+    'پلنگ':{main:'#e0a44a',belly:'#f7ecd4',dark:'#7a4a1e',accent:'#3a2c1c',scales:true},
+    'یوزپلنگ':{main:'#eec27a',belly:'#fbf3dd',dark:'#8a5a28',accent:'#2b2018',scales:true},
+    'پاندا':{main:'#f5f7fa',belly:'#ffffff',dark:'#23242c',accent:'#141414'},
+    'کانگورو':{main:'#c9a876',belly:'#f2e8d8',dark:'#7a5c36',accent:'#5d4630',ears:'long',tail:'long'},
+    'سنجاب':{main:'#b46a35',belly:'#f2d8b8',dark:'#6e3f16',accent:'#ffffff',tail:'bushy'},
+    'موش':{main:'#b9c0c9',belly:'#f5f7fa',dark:'#7a828c',accent:'#f2a7b8',tail:'long'},
+    'جوجه‌تیغی':{main:'#8a6a45',belly:'#d8c9ae',dark:'#453322',accent:'#e8e2d2',spikes:true},
+    'کرگدن':{main:'#9aa3ad',belly:'#c3ccd4',dark:'#5d6670',accent:'#e8e2d2',horns:1,scales:true},
+    'تمساح':{main:'#6b8a4a',belly:'#b8c98a',dark:'#354d24',accent:'#f5f7fa',scales:true,fangs:true,spikes:true,predator:true},
+    'لاک‌پشت':{main:'#5d8a46',belly:'#a8c98a',dark:'#3f6b2d',accent:'#7a5c36',shell:true},
+    'آفتاب‌پرست':{main:'#5da244',belly:'#a8e08a',dark:'#2e6b34',accent:'#e8c54a',scales:true,crest:true},
+    'مارمولک':{main:'#5da244',belly:'#bfe3a8',dark:'#2e6b34',accent:'#ffd83d',scales:true},
+    'قورباغه':{main:'#5da244',belly:'#e8f2c9',dark:'#2e6b34',accent:'#e8c54a'},
+    'وزغ':{main:'#8a9a4a',belly:'#d8e2b8',dark:'#4a5d28',accent:'#e8c54a',scales:true},
+    'سمندر':{main:'#e8732a',belly:'#2b2018',dark:'#a83e12',accent:'#23242c',scales:true},
+    'بوآ':{main:'#c9a876',belly:'#eed9ae',dark:'#7a5a34',accent:'#453322',scales:true},
+    'پیتون':{main:'#b8a86a',belly:'#e8ddb0',dark:'#6e5a34',accent:'#453322',scales:true},
+    'کبری':{main:'#c9a86a',belly:'#eed9ae',dark:'#7a6238',accent:'#e5342b'},
+    'اختاپوس':{main:'#c96a8a',belly:'#eec3d2',dark:'#8a4258',accent:'#f7e3ec'},
+    'اسکویید':{main:'#e88a7a',belly:'#f7c9b8',dark:'#a85a4a',accent:'#ffd8a8',fins:true},
+    'کوسه':{main:'#7d8fa3',belly:'#f2f6f9',dark:'#46586b',accent:'#6b7e91',predator:true,fangs:true},
+    'نهنگ':{main:'#5b7fa6',belly:'#d8e6f2',dark:'#31465e',accent:'#8fb4d8'},
+    'دلفین':{main:'#7d9ab8',belly:'#e8f2f9',dark:'#3e5d7a',accent:'#bfe4ff'},
+    'کپور':{main:'#9a8a4a',belly:'#d8c98a',dark:'#5d5228',accent:'#e8ddb0',scales:true},
+    'خرچنگ':{main:'#d84a35',belly:'#f2b8a3',dark:'#8a2d1e',accent:'#e8735a',claws:true,legs:10,predator:true},
+    'میگو':{main:'#f2a88a',belly:'#ffd8c9',dark:'#c96a4a',accent:'#ffffff',legs:10},
+    'کفشدوزک':{main:'#e83a2a',belly:'#f7e3c3',dark:'#a81a12',accent:'#23242c',shell:true,scales:true},
+    'پروانه':{main:'#ff8c2a',belly:'#ffd8a8',dark:'#3a2c1c',accent:'#23242c',wings:'membrane'},
+    'بید':{main:'#e8dcc0',belly:'#f7eeda',dark:'#7a6a4a',accent:'#b45fd8',wings:'membrane',antennae:true},
+    'زنبور':{main:'#f2c230',belly:'#f7e3a1',dark:'#2b2018',accent:'#ffffff',stripes:true,wings:'insect'},
+    'سوسک':{main:'#3a4a8a',belly:'#5d7ac8',dark:'#1c2447',accent:'#bfe4ff',shell:true},
+    'پشه':{main:'#9aa3ad',belly:'#d8dde6',dark:'#4a5560',accent:'#c1272d',wings:'insect',legs:8},
+    'جیرجیرک':{main:'#4a6b2e',belly:'#9ab87a',dark:'#24351c',accent:'#c9e89a'},
+    'ملخ':{main:'#6b9e3a',belly:'#c9e89a',dark:'#3a5d1c',accent:'#e8f2c9'},
+    'هزارپا':{main:'#8a3b2e',belly:'#c97a54',dark:'#4a2018',accent:'#e8a87a',legs:8},
+    'رتیل':{main:'#5d4630',belly:'#9a7a52',dark:'#2b2018',accent:'#d8b98a',legs:8,predator:true,mane:true},
+    'دارکوب':{main:'#c1272d',belly:'#f7e3c3',dark:'#7a1a20',accent:'#23242c',crest:true,beak:true},
+    'توکان':{main:'#23242c',belly:'#f5f7fa',dark:'#101016',accent:'#ffd83d',beak:true},
+    'پلیکان':{main:'#f7f3ea',belly:'#ffffff',dark:'#d8c9ae',accent:'#ff8c1a',beak:true},
+    'حواصیل':{main:'#9aa3ad',belly:'#e8e2d2',dark:'#5d6670',accent:'#ffd83d',beak:true,neck:true},
+    'کرکس':{main:'#3a2c20',belly:'#6e5138',dark:'#1c1410',accent:'#e8a88a',beak:true},
+    'قناری':{main:'#ffd83d',belly:'#fff3b0',dark:'#f0b41f',accent:'#ff8c1a',beak:true},
+    'بلبل':{main:'#b08954',belly:'#e8dcc0',dark:'#6e4f30',accent:'#f2e8d8',beak:true},
+    'بلدرچین':{main:'#b08954',belly:'#e8dcc0',dark:'#6e4f30',accent:'#2b2018',crest:true,beak:true},
+    'قرقاول':{main:'#c8432a',belly:'#e8c98a',dark:'#7a2415',accent:'#2ea86a',crest:true,beak:true,tail:'fan'},
+    'هدهد':{main:'#e88a5a',belly:'#f7c9a8',dark:'#a85a34',accent:'#23242c',crest:true,beak:true},
+    'قمری':{main:'#c9a8b8',belly:'#e8d8e0',dark:'#8a5a6e',accent:'#e05a8a',beak:true},
+    'فاخته':{main:'#9aa3ad',belly:'#dfe6ec',dark:'#5d6670',accent:'#c1272d',beak:true},
+    'پرستو':{main:'#2b4a8a',belly:'#f5f7fa',dark:'#14407a',accent:'#c1272d',tail:'fan'},
+    'طاووس':{main:'#2b6ac8',belly:'#5ea8e8',dark:'#14407a',accent:'#2ea86a',crest:true,tail:'fan'},
+    'پنگوئن':{main:'#2b3440',belly:'#f5f7fa',dark:'#14161a',accent:'#ff8c1a'},
+    'جغد':{main:'#9a7a52',belly:'#e8dcc0',dark:'#5d4630',accent:'#e8c54a'},
+    'عقاب':{main:'#7a5230',belly:'#c9a876',dark:'#453322',accent:'#f5f7fa',beak:true},
+    'شاهین':{main:'#8a97a3',belly:'#e8e2d2',dark:'#4a5560',accent:'#ffd83d',beak:true},
+    'فلامینگو':{main:'#ff8fc0',belly:'#ffc2da',dark:'#e05a8a',accent:'#23242c',beak:true},
+    'شترمرغ':{main:'#8a7a68',belly:'#d8c9ae',dark:'#4a3b2c',accent:'#f5f7fa',neck:true},
+    'شتر':{main:'#d8b98a',belly:'#eed9ae',dark:'#8a6a45',accent:'#5d4630',neck:true},
+    'گراز':{main:'#5d4630',belly:'#8a6a45',dark:'#2b2018',accent:'#d8c9ae',tusks:true,mane:true},
+    'گاومیش':{main:'#5d5148',belly:'#8a7d70',dark:'#33291f',accent:'#d8c9ae',horns:2},
+    'آهو':{main:'#dca85c',belly:'#f7ecd4',dark:'#8a5a28',accent:'#ffffff',horns:2},
+    'بز':{main:'#e8e2d2',belly:'#f7f3ea',dark:'#7a6a55',accent:'#5d4630',horns:2,beard:true},
+    'گوسفند':{main:'#f7f3ea',belly:'#ffffff',dark:'#d8c9ae',accent:'#3a2c1c',mane:true}
+  });
+
+  extendDict(PART_WORDS, {
+    plume:'feathers', quill:'spikes', pincer:'claws', talon:'claws', proboscis:'trunk',
+    spotted:'scales', speckled:'scales', striped:'stripes', sail:'crest', frill:'crest',
+    tuft:'crest', ruff:'mane', fur:'mane',
+    'خالدار':'scales','خطدار':'stripes','شاخک':'antennae','باله':'fins','پشم':'mane','خز':'mane'
+  });
+  extendDict(COLOR_WORDS, {
+    scarlet:'#e0382a', cobalt:'#2447c8', teal:'#2b8a8a', rust:'#b5532a', amber:'#f2a83a',
+    ivory:'#f5efdd', charcoal:'#33333d', lilac:'#c8a8e8', mint:'#b8ecc8', coral:'#ff7a5c',
+    salmon:'#ff9a8a', khaki:'#c8b88a', slate:'#6b7a8a', bronze:'#b08a4a', copper:'#c87a4a',
+    platinum:'#e8ecf2', chocolate:'#7a4a2b', cream:'#f7edd8', navy:'#1f2f6e', aqua:'#4ad8d0',
+    jet:'#14161a',
+    'مسی':'#c87a4a','برنزی':'#b08a4a','خاکی':'#c8b88a','ذغالی':'#33333d','یاسی':'#c8a8e8',
+    'نعنایی':'#b8ecc8','مرجانی':'#ff7a5c','لاکی':'#c1272d','اقیانوسی':'#2b7fd4','زیتونی':'#8a9a4a',
+    'کهربایی':'#f2a83a','عاجی':'#f5efdd','دودی':'#6b7a8a','ارغوانی':'#b45fd8'
+  });
+  extendDict(SIZE_WORDS, {
+    gigantic:1.9, enormous:2.0, vast:1.8, mighty:1.3, petite:0.55, wee:0.5, minuscule:0.4,
+    mega:1.6, giga:2.0, nano:0.4,
+    'تنومند':1.6,'غول‌آسا':2.0,'بزرگ‌جثه':1.7
+  });
+  extendDict(MATERIAL_WORDS, {
+    hydro:'water', pyro:'fire', cryo:'water', geo:'earth', aero:'air', astro:'air',
+    solar:'fire', lunar:'air', ocean:'water', river:'water', rain:'water', mist:'air',
+    smoke:'air', shadow:'air', crystal:'earth', diamond:'earth', glass:'earth',
+    electric:'fire', spark:'fire', volcan:'fire', glacier:'water', glacial:'water',
+    desert:'earth', forest:'earth',
+    'کریستالی':'earth','الماسی':'earth','شیشه‌ای':'earth','پلاستیکی':'earth','برقی':'fire',
+    'خورشیدی':'fire','مهتابی':'air','اقیانوسی':'water','رودخانه‌ای':'water','بارانی':'water',
+    'دودی':'air','سایه':'air','یخ‌زده':'water','آتشفشانی':'fire'
+  });
+  extendDict(NUMBER_WORDS, {
+    seven:7, eight:8, nine:9, ten:10,
+    'هفت':7,'هشت':8,'نه':9,'ده':10
+  });
+  extendDict(ACCESSORY_WORDS, {
+    tiara:'crown', diadem:'crown', helmet:'hat', hood:'hat', scarf:'scarf',
+    amulet:'gem', pendant:'gem', necklace:'gem', jewel:'gem', bandana:'scarf',
+    'عمامه':'hat','دستار':'hat','گردنبند':'gem','انگشتر':'gem','خنجر':'sword'
+  });
+  extendDict(PREDATOR_WORDS, {
+    ferocious:1, savage:1, deadly:1, fierce:1,
+    'وحشی':1,'سمی':1,'مرگبار':1,'خطرناک':1,'آدمخوار':1
+  });
+
   var PLAN_LIST = dictList(PLAN_WORDS), PAL_LIST = dictList(PALETTES),
       PART_LIST = dictList(PART_WORDS), COLOR_LIST = dictList(COLOR_WORDS),
       SIZE_LIST = dictList(SIZE_WORDS), MAT_LIST = dictList(MATERIAL_WORDS),
@@ -792,6 +1224,72 @@
     {main:'#d4633a',belly:'#f7d3ae',dark:'#7a3315',accent:'#3a2c1c'},
     {main:'#4a6bc8',belly:'#c9d8f7',dark:'#22335e',accent:'#e8b93b'}
   ];
+
+
+  // --- WHOLE-WORD ICONS ------------------------------------------------------
+  // Exact whole-word / whole-phrase creatures (squashed lookup, so multi-word
+  // Persian names work). These win over token fragments.
+  extendDict(WHOLE_SPECS, {
+    phoenix:{plan:'bird',pal:'eagle',crest:true,glow:true,colors:{main:'#e86a2a',belly:'#ffb03a',dark:'#a83a12',accent:'#ffd83d'}},
+    kraken:{plan:'blob',pal:'octopus',colors:{main:'#7a3a5e',belly:'#a85a7a',dark:'#3a1c2e',accent:'#e8a8c8'}},
+    wyvern:{plan:'quadruped',pal:'dragon',wings:'membrane',tail:'sting'},
+    drake:{plan:'quadruped',pal:'dragon'},
+    werewolf:{plan:'humanoid',pal:'wolf',ears:'point',mane:true,bulk:1.2},
+    mermaid:{plan:'humanoid',colors:{main:'#3ec6b8',belly:'#bfeee2',dark:'#147a6e',accent:'#ffd83d'},hair:'long'},
+    roc:{plan:'bird',pal:'eagle',bulk:1.6},
+    jormungandr:{plan:'serpent',pal:'snake'},
+    leviathan:{plan:'fish',pal:'whale',spikes:true},
+    behemoth:{plan:'quadruped',pal:'rhino',bulk:1.8},
+    cerberus:{plan:'quadruped',pal:'wolf',heads:3},
+    manticore:{plan:'quadruped',pal:'lion',tail:'sting',spikes:true,mane:true},
+    cockatrice:{plan:'bird',pal:'chicken',crest:true,beak:true},
+    hippocamp:{plan:'fish',pal:'seahorse',crest:true},
+    kitsune:{plan:'quadruped',pal:'fox',ears:'point'},
+    tanuki:{plan:'quadruped',pal:'raccoon',tail:'bushy'},
+    alicorn:{plan:'quadruped',pal:'horse',horns:1,wings:'feather',mane:true,ears:'point'},
+    harpy:{plan:'bird',pal:'crow',crest:true,wings:'feather',beak:true},
+    medusa:{plan:'serpent',pal:'snake',crest:true,spikes:true},
+    gorgon:{plan:'serpent',pal:'snake',crest:true},
+    sphinx:{plan:'quadruped',pal:'lion',wings:'feather',ears:'none',mane:true},
+    fenrir:{plan:'quadruped',pal:'wolf',bulk:1.5},
+    simurgh:{plan:'bird',pal:'peacock',crest:true,glow:true,tail:'fan'},
+    thunderbird:{plan:'bird',pal:'eagle',crest:true,glow:true,wings:'feather'},
+    jackalope:{plan:'quadruped',pal:'rabbit',antlers:true},
+    chupacabra:{plan:'quadruped',pal:'dog',spikes:true,predator:true},
+    bigfoot:{plan:'humanoid',pal:'gorilla',bulk:1.4,ears:'none',mane:true},
+    yeti:{plan:'humanoid',pal:'bear',bulk:1.4,ears:'none',mane:true,colors:{main:'#f0ece2',belly:'#ffffff',dark:'#b8b0a0',accent:'#8a97a3'}},
+    nessie:{plan:'serpent',pal:'snake',neck:true},
+    gryphon:{plan:'quadruped',pal:'lion',beak:true,wings:'feather',ears:'none',crest:true},
+    pterodactyl:{plan:'bird',pal:'eagle',crest:true,beak:true,wings:'membrane'},
+    griffin:{plan:'quadruped',pal:'lion',beak:true,wings:'feather',ears:'none',crest:true},
+    'سیمرغ':{plan:'bird',pal:'peacock',crest:true,glow:true,tail:'fan'},
+    'ققنوس':{plan:'bird',pal:'eagle',crest:true,glow:true,colors:{main:'#e86a2a',belly:'#ffb03a',dark:'#a83a12',accent:'#ffd83d'}},
+    'عنقا':{plan:'bird',pal:'eagle',crest:true},
+    'رخ':{plan:'bird',pal:'eagle',bulk:1.6},
+    'هما':{plan:'bird',pal:'falcon'},
+    'غاز':{plan:'bird',pal:'goose'},
+    'دیو':{plan:'humanoid',pal:'minotaur',horns:2,bulk:1.5,colors:{main:'#7a8a5a',belly:'#b8c98a',dark:'#3a4a28',accent:'#e8c54a'}},
+    'خرس قطبی':{plan:'quadruped',pal:'bear',colors:{main:'#f0ece2',belly:'#ffffff',dark:'#b8b0a0',accent:'#8a97a3'}},
+    'شیر دریایی':{plan:'quadruped',pal:'seal'},
+    'گاو دریایی':{plan:'fish',pal:'manatee'},
+    'اسب دریایی':{plan:'fish',pal:'seahorse',crest:true},
+    'ماهی مرکب':{plan:'blob',pal:'squid'},
+    'عروس دریایی':{plan:'blob',pal:'jellyfish'},
+    'پری دریایی':{plan:'humanoid',colors:{main:'#3ec6b8',belly:'#bfeee2',dark:'#147a6e',accent:'#ffd83d'},hair:'long'},
+    'آدم برفی':{plan:'humanoid',colors:{main:'#f5f7fa',belly:'#ffffff',dark:'#dfe8f2',accent:'#23242c'},hair:'none',accessories:['hat','scarf']},
+    'گرگینه':{plan:'humanoid',pal:'wolf',ears:'point',mane:true,bulk:1.2}
+  });
+
+  PROCEDURAL_PALETTES.push(
+    {main:'#ffd83d',belly:'#fff3b0',dark:'#a87c1e',accent:'#ff8c1a'},
+    {main:'#2b3440',belly:'#5d6b7a',dark:'#14161a',accent:'#7fd4ff'},
+    {main:'#e83a6a',belly:'#ffc2d8',dark:'#8a1a3a',accent:'#ffd83d'},
+    {main:'#1f8a5a',belly:'#bfe8c9',dark:'#0f4a2e',accent:'#e8c54a'},
+    {main:'#c8642a',belly:'#f2c9a8',dark:'#7a3414',accent:'#3a2c1c'},
+    {main:'#6a5ad4',belly:'#cbb8ff',dark:'#33246e',accent:'#7fd4ff'},
+    {main:'#d8d8dc',belly:'#f5f7fa',dark:'#8a8f98',accent:'#2456c8'},
+    {main:'#8a2e3a',belly:'#e89aa8',dark:'#4a141e',accent:'#ffd83d'}
+  );
 
   function scanHit(list, tokens) {
     var best = null, bestLen = -1;
@@ -849,6 +1347,21 @@
       if (wh.legs) spec.legs = wh.legs;
       if (wh.hair) spec.hair = wh.hair;
       if (wh.accessories) spec.accessories = wh.accessories.slice();
+      if (wh.shell) spec.shell = true;
+      if (wh.scales) spec.scales = true;
+      if (wh.fangs) spec.fangs = true;
+      if (wh.tusks) spec.tusks = true;
+      if (wh.claws) spec.claws = true;
+      if (wh.whiskers) spec.whiskers = true;
+      if (wh.beard) spec.beard = true;
+      if (wh.mustache) spec.mustache = true;
+      if (wh.fins) spec.fins = true;
+      if (wh.antennae) spec.antennae = true;
+      if (wh.tongue) spec.tongue = true;
+      if (wh.neck) spec.neck = true;
+      if (wh.predator) spec.predator = true;
+      if (wh.stripes) spec.stripes = true;
+      if (wh.arms) spec.arms = wh.arms;
     }
 
     // body plan + palette key: longest dictionary hit across all tokens
@@ -890,6 +1403,27 @@
       if (palFields.tail && !spec.tail) spec.tail = palFields.tail;
       if (palFields.legs) spec.legs = palFields.legs;
       if (palFields.predator) spec.predator = true;
+      if (palFields.scales) spec.scales = true;
+      if (palFields.mane) spec.mane = true;
+      if (palFields.crest) spec.crest = true;
+      if (palFields.fangs) spec.fangs = true;
+      if (palFields.tusks) spec.tusks = true;
+      if (palFields.claws) spec.claws = true;
+      if (palFields.beak) spec.beak = true;
+      if (palFields.whiskers) spec.whiskers = true;
+      if (palFields.beard) spec.beard = true;
+      if (palFields.mustache) spec.mustache = true;
+      if (palFields.fins) spec.fins = true;
+      if (palFields.antennae) spec.antennae = true;
+      if (palFields.tongue) spec.tongue = true;
+      if (palFields.neck) spec.neck = true;
+      if (palFields.glow) spec.glow = true;
+      if (palFields.eyes) spec.eyes = palFields.eyes;
+      if (palFields.heads) spec.heads = palFields.heads;
+      if (palFields.horns) spec.horns = Math.max(spec.horns, palFields.horns);
+      if (palFields.bulk) spec.bulk = palFields.bulk;
+      if (palFields.hair && !spec.hair) spec.hair = palFields.hair;
+      if (palFields.arms) spec.arms = palFields.arms;
       if (!spec.colors) spec.colors = { main: palFields.main, belly: palFields.belly, dark: palFields.dark, accent: palFields.accent };
     }
     if (!wholeColors && palKey && PALETTES[palKey]) {   // whole-word palette (seahorse etc.) wins
@@ -906,6 +1440,7 @@
     if (parts.feathers && !spec.wings) spec.wings = 'feather';
     if (parts.tail && !spec.tail) spec.tail = 'long';
     if (parts.mane) spec.mane = true;
+    if (parts.stripes) spec.stripes = true;
     if (parts.crest) spec.crest = true;
     if (parts.spikes) spec.spikes = true;
     if (parts.claws) { spec.claws = true; spec.predator = true; }
@@ -964,7 +1499,7 @@
     var elements = [];
     scanAll(MAT_LIST, tokens, elements);
     var elList = Object.keys(elements).filter(function (k) { return elements[k]; });
-    if (norm.indexOf('درخش') >= 0 || norm.indexOf('نوران') >= 0 || tokens.some(function (t) { return t.indexOf('glow') >= 0 || t.indexOf('shin') >= 0; })) spec.glow = true;
+    if (norm.indexOf('درخش') >= 0 || norm.indexOf('نوران') >= 0 || tokens.some(function (t) { return t.indexOf('glow') >= 0 || t.indexOf('shin') >= 0 || t.indexOf('radiant') >= 0 || t.indexOf('lumin') >= 0 || t.indexOf('sparkl') >= 0; })) spec.glow = true;
     if (norm.indexOf('چوب') >= 0 || tokens.some(function (t) { return t.indexOf('wood') >= 0; })) spec.wooden = true;
 
     // accessories
