@@ -66,6 +66,9 @@ const KNOWN = [
   'house', 'castle', 'volcano', 'island', 'bridge', 'giraffe', 'rabbit', 'deer', 'lion',
   'اردک', 'گرگ', 'اژدها', 'اسب', 'گربه', 'سگ', 'ماهی', 'درخت', 'سنگ', 'پرنده', 'آتش', 'آب',
   'فیل', 'خرگوش', 'شیر', 'ببر', 'لاکپشت', 'تمساح', 'ماشین', 'خانه', 'قلعه', 'آتشفشان', 'جزیره',
+  'zebra', 'crocodile', 'phoenix', 'kraken', 'octopus', 'butterfly', 'dragonfly', 'peacock',
+  'unicorn', 'pegasus', 'walrus', 'mammoth', 'kangaroo', 'koala', 'panda', 'goat', 'sheep',
+  'زرافه', 'پنگوئن', 'اختاپوس', 'سیمرغ', 'ققنوس', 'لاک‌پشت', 'اسب دریایی', 'عروس دریایی',
   'شرک', 'بن تن', 'مرد عنکبوتی', 'هری پاتر', 'پیکاچو', 'ماریو', 'سونیک', 'باب اسفنجی', 'گودزیلا',
   'هالک', 'بتمن', 'سوپرمن', 'مرد آهنی', 'ثور', 'لوفی', 'گوکو', 'ناروتو', 'السا', 'جوکر'
 ];
@@ -156,6 +159,79 @@ function runSuite(seed) {
       const d2 = V.describe(inp);
       ok(JSON.stringify(d && d.spec) === JSON.stringify(d2 && d2.spec), 'describe deterministic: ' + JSON.stringify(inp));
     }
+  }
+
+  // A2) lexicon coverage — the describer must MEANINGFULLY recognise the
+  // expanded EN/FA creature vocabulary (body plan + signature traits), and
+  // fragment combinations must produce a dense space of distinct beings.
+  const PLAN_CHECKS = [
+    ['giraffe','quadruped'],['elephant','quadruped'],['zebra','quadruped'],['kangaroo','quadruped'],
+    ['koala','quadruped'],['panda','quadruped'],['walrus','quadruped'],['mammoth','quadruped'],
+    ['crocodile','quadruped'],['alligator','quadruped'],['frog','quadruped'],['toad','quadruped'],
+    ['fox','quadruped'],['firefox','quadruped'],['stegosaurus','quadruped'],['unicorn','quadruped'],
+    ['pegasus','quadruped'],['hydroserpent','serpent'],
+    ['penguin','bird'],['ostrich','bird'],['peacock','bird'],['flamingo','bird'],['toucan','bird'],
+    ['owl','bird'],['eagle','bird'],['phoenix','bird'],['pterodactyl','bird'],['simurgh','bird'],
+    ['shark','fish'],['dolphin','fish'],['whale','fish'],['seahorse','fish'],['tuna','fish'],
+    ['clownfish','fish'],['orca','fish'],['narwhal','fish'],['leviathan','fish'],
+    ['cobra','serpent'],['python','serpent'],['rattlesnake','serpent'],['chameleon','serpent'],
+    ['scorpion','insect'],['dragonfly','insect'],['butterfly','insect'],['tarantula','insect'],
+    ['ladybug','insect'],['crab','insect'],['lobster','insect'],['shrimp','insect'],['caterpillar','insect'],
+    ['mermaid','humanoid'],['werewolf','humanoid'],['golem','humanoid'],['vampire','humanoid'],
+    ['ghost','humanoid'],['fairy','humanoid'],['robot','humanoid'],
+    ['kraken','blob'],['octopus','blob'],['squid','blob'],['jellyfish','blob'],['slime','blob'],['amoeba','blob'],
+    ['زرافه','quadruped'],['فیل','quadruped'],['خرگوش','quadruped'],['گرگ','quadruped'],['ببر','quadruped'],
+    ['تمساح','quadruped'],['لاک‌پشت','quadruped'],['روباه','quadruped'],
+    ['پنگوئن','bird'],['اردک','bird'],['عقاب','bird'],['جغد','bird'],['طاووس','bird'],['سیمرغ','bird'],['ققنوس','bird'],
+    ['کوسه','fish'],['ماهی','fish'],['دلفین','fish'],['نهنگ','fish'],['اسب دریایی','fish'],
+    ['مار','serpent'],['افعی','serpent'],
+    ['عقرب','insect'],['عنکبوت','insect'],['سوسک','insect'],['پروانه','insect'],['مورچه','insect'],
+    ['اختاپوس','blob'],['عروس دریایی','blob'],
+    ['غول','humanoid'],['انسان','humanoid'],['ربات','humanoid']
+  ];
+  for (const [w, want] of PLAN_CHECKS) {
+    const d = noThrow(() => V.describe(w), 'plan describe ' + w);
+    ok(d && d.spec.plan === want, 'plan ' + w + ' = ' + want + ' (got ' + (d && d.spec.plan) + ')');
+  }
+  const TRAIT_CHECKS = [
+    ['giraffe','scales',true],['zebra','stripes',true],['elephant','trunk',true],
+    ['phoenix','glow',true],['walrus','tusks',true],['mammoth','trunk',true],['mammoth','tusks',true],
+    ['crocodile','fangs',true],['crocodile','spikes',true],['peacock','crest',true],
+    ['طاووس','crest',true],['platypus','beak',true],['armadillo','shell',true],['turtle','shell',true],
+    ['scorpion','tail','sting'],['rattlesnake','tail','sting'],['sparkling beetle','glow',true],
+    ['striped cat','stripes',true]
+  ];
+  for (const [w, key, want] of TRAIT_CHECKS) {
+    const d = V.describe(w);
+    const got = d && d.spec[key];
+    ok(want === true ? !!got : got === want, 'trait ' + w + '.' + key + ' (got ' + got + ')');
+  }
+  ok(V.describe('unicorn').spec.horns === 1, 'unicorn exactly 1 horn');
+  ok(V.describe('سه سر اژدها').spec.heads === 3, 'سه سر اژدها heads=3');
+  ok(V.describe('three headed dragon').spec.heads === 3, 'three headed dragon heads=3');
+  ok(V.describe('hydroserpent').elements.indexOf('water') >= 0, 'hydro- element recognised');
+  // distinctness: seeded fragment combinations -> distinct creature signatures
+  {
+    const PPOOL = ['dragon','horse','bird','fish','snake','bee','robot','slime','wolf','owl','shark','spider','frog','turtle','fox','bear','duck','whale','goat','crab','giraffe','phoenix','unicorn','octopus'];
+    const CPOOL = ['red','blue','golden','crimson','teal','قرمز','آبی','طلایی','فیروزه‌ای','purple','pink','silver'];
+    const SPOOL = ['giant','tiny','big','small','غول','ریز','mega','nano','colossal'];
+    const TPOLL = ['horn','wing','tail','mane','spikes','claw','fang','شاخ','بال','دم','یال','crest'];
+    const EPOOL = ['fire','ice','storm','shadow','آتشین','یخی','کریستالی','electric'];
+    const NPOOL = ['three','two','one','سه','دو'];
+    const sig = (d) => { const s = d.spec; return [s.plan, s.colors.main, s.colors.belly, s.heads, s.horns, s.eyes, s.wings, s.tail, s.crest, s.spikes, s.mane, s.shell, s.scales, s.stripes, s.antlers, s.antennae, s.fangs, s.tusks, s.beak, s.trunk, s.glow, s.predator, s.legs, d.size, d.elements.join('+')].join('|'); };
+    const seen = new Set();
+    const N = 1200;
+    for (let i = 0; i < N; i++) {
+      const toks = [pick(PPOOL)];
+      if (rng() < 0.7) toks.push(pick(CPOOL));
+      if (rng() < 0.5) toks.push(pick(SPOOL));
+      if (rng() < 0.6) toks.push(pick(TPOLL));
+      if (rng() < 0.35) toks.push(pick(EPOOL));
+      if (rng() < 0.25) toks.push(pick(NPOOL));
+      const d = V.describe(toks.join(' '));
+      if (d) seen.add(sig(d));
+    }
+    ok(seen.size >= 1000, 'distinct combined creatures dense: ' + seen.size + '/' + N);
   }
 
   // B) model builds under random/extreme animation state

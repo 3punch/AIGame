@@ -51,7 +51,7 @@ Or just open `index.html` from disk in a browser.
 | File | Role |
 | --- | --- |
 | `index.html`, `css/style.css` | Page shell: full-screen 3D canvas, god-speech dock, help, legend, camera hint chip. System fonts only, so it stays offline. |
-| `js/vocab.js` | ~185-entry word→trait presets (elements, locomotion, instinct, flammability, size, glyph), Levenshtein fuzzy + plural matching, Persian aliases («اردک»→duck, «سنگ»→stone…), substring heuristics for unknown words, and trait-merging for fusions. |
+| `js/vocab.js` | 266-entry word→trait presets (elements, locomotion, instinct, flammability, size, glyph), Levenshtein fuzzy + plural matching, Persian aliases («اردک»→duck, «سنگ»→stone…), a 1,100+-fragment compositional describer (see below), substring heuristics for unknown words, and trait-merging for fusions. |
 | `js/models.js` | Blocky 3D models assembled from boxes/balls/cylinders/cones/wedges: duck (orange beak, flat feet), chicken (red comb), wolf, elephant (trunk & tusks), giraffe, penguin, crocodile, dragon, oak/pine/palm, house, sword… plus fusion modifiers (stone-grey wings, flame manes, fins). Animated: wing flap, gait, tail wag. |
 | `js/world.js` | The simulation: seeded 36×36 heightmap terrain (hills, cliffs, a pond basin, a highest peak); fire/water on the terrain grid (fire spreads & ignites, water flows downhill & pools, clash → steam); 3D entities with wander/hunt/flee/swim/settle instincts, satiation cooldowns so predators don't empty the world, undo history, and serialization. |
 | `js/render.js` | Software 3D renderer: perspective orbit camera, back-face culling, sun shading with distance haze, painter-sorted faces for terrain/water/fire cones/creatures/clouds, blob shadows, spawn-flash rings, steam/spark particles, sky gradient with sun. |
@@ -102,17 +102,47 @@ same person. When a character is summoned a toast announces them
 Beyond the named vocabulary, `Vocab.describe()` decomposes **any**
 typed word or phrase into a creature spec — body plan, palette,
 horns/antlers, wings, tail, crest, spikes, mane, fangs, tusks, trunk,
-beak, antennae, shell, scales, whiskers, beard, extra heads/eyes,
-accessories (crown, hat, cape, sword, gem, scarf), size and material —
-from ~400 English/Persian meaning fragments (`horn`, «شاخ», `wing`,
-«بال», `golden`, «طلایی», `giant`, «غول», counts like «سه سر» /
-"three-headed"). `Game.Models` then assembles the model with a
-universal `R.creature` builder over seven body plans, so combinations
-nobody listed still work: «اسب بالدار» is a flying horse, «مار آتشین»
-is a serpent with flame cones, «گربه سه‌سر» has three cat heads.
+beak, antennae, shell, scales/stripes/spots, whiskers, beard, extra
+heads/eyes, accessories (crown, hat, cape, sword, gem, scarf), size
+and material — from over 1,100 English/Persian meaning fragments
+(`horn`, «شاخ», `wing`, «بال», `golden`, «طلایی», `giant`, «غول»,
+counts like «سه سر» / "three-headed"). The lexicon covers several
+hundred creature names directly — mammals, birds, fish, reptiles,
+insects, sea life and people, in both languages (`giraffe`, «زرافه»,
+`crocodile`, «تمساح», `phoenix`, «ققنوس»…) — plus morphology
+(`-saurus` beasts, `ptera-` fliers, `hydro-`/`pyro-`/`cryo-`
+elements, `-ماهی` fish), so compounds nobody listed still decompose.
+`Game.Models` then assembles the model with a universal `R.creature`
+builder over seven body plans: «اسب بالدار» is a flying horse,
+«مار آتشین» is a serpent with flame cones, «گربه سه‌سر» has three
+cat heads. Because plans, palettes, parts, counts, sizes, colors and
+materials multiply, the reachable creature space runs into the
+millions of distinct beings.
 
 Whole-word seeds cover the classics (unicorn, pegasus, griffin,
-hydra, snowman…). Words with no known fragments at all get a seeded
-*procedural* creature: the same invented word («glorpax») always
-builds the same being, and different words build different ones.
-Described creatures persist their spec in saves and share links.
+hydra, phoenix, kraken, snowman, «سیمرغ», «اسب دریایی»…). Words with
+no known fragments at all get a seeded *procedural* creature: the
+same invented word («glorpax») always builds the same being, and
+different words build different ones — a 370,105-word dictionary
+probe describes 100% of sampled words into ~224,000 distinct
+creatures by single words alone. Described creatures persist their
+spec in saves and share links.
+
+## Testing
+
+`tests/chaos-test.js` is a seeded Node-only fuzz/stress harness: each
+suite (~1,850 assertions) hammers resolution (typos, mutations,
+invented words, mixed scripts), `describe()` invariants and the
+creature lexicon (body-plan and trait checks for hundreds of EN/FA
+animals, combination distinctness), model builds, a chaotic world
+(spawns, fusions, quakes, weather, map growth, 1,500 ticks,
+mid-chaos save/share round-trips), the renderer at random
+cameras/weather, undo/clear and garbage inputs.
+
+```
+node tests/chaos-test.js            # loop until 100 consecutive clean suites
+node tests/chaos-test.js --quick    # a single suite
+node tests/coverage-probe.js        # lexicon coverage vs a real wordlist
+```
+
+Failures print their exact seed for reproduction.
