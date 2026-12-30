@@ -140,7 +140,7 @@
     this.right = [1, 0, 0]; this.up2 = [0, 1, 0]; this.fwd = [0, 0, -1];
     this.focal = 600;
     this.clouds = [];
-    for (var i = 0; i < 7; i++) {
+    for (var i = 0; i < 10; i++) {
       this.clouds.push({
         x: Math.random() * 110 - 20, y: 25 + Math.random() * 9, z: Math.random() * 110 - 20,
         s: 0.8 + Math.random() * 0.9, v: 0.7 + Math.random() * 0.9
@@ -320,15 +320,17 @@
     }
   };
 
-  Renderer.prototype.drawClouds = function (list, dt) {
+  Renderer.prototype.drawClouds = function (list, dt, size) {
+    var f = (size || 96) / 120; // cloud field is authored in a 120-unit sky
     for (var i = 0; i < this.clouds.length; i++) {
       var c = this.clouds[i];
       c.x += c.v * dt;
-      if (c.x > 95) c.x = -25;
-      var s = c.s;
-      this.addWorldShape(list, 'ball', c.x, c.y, c.z, 7 * s, 2.6 * s, 4.5 * s, [255, 255, 255], 0.95, 7);
-      this.addWorldShape(list, 'ball', c.x - 3.4 * s, c.y - 0.4 * s, c.z + 0.5, 4.5 * s, 1.9 * s, 3.6 * s, [255, 255, 255], 0.95, 7);
-      this.addWorldShape(list, 'ball', c.x + 3.6 * s, c.y - 0.3 * s, c.z - 0.4, 4.8 * s, 2.0 * s, 3.8 * s, [248, 252, 255], 0.95, 7);
+      if (c.x > 125) c.x = -25;
+      var s = c.s * f;
+      var cx = c.x * f, cy = c.y * f + 14, cz = c.z * f;
+      this.addWorldShape(list, 'ball', cx, cy, cz, 7 * s, 2.6 * s, 4.5 * s, [255, 255, 255], 0.95, 7);
+      this.addWorldShape(list, 'ball', cx - 3.4 * s, cy - 0.4 * s, cz + 0.5 * f, 4.5 * s, 1.9 * s, 3.6 * s, [255, 255, 255], 0.95, 7);
+      this.addWorldShape(list, 'ball', cx + 3.6 * s, cy - 0.3 * s, cz - 0.4 * f, 4.8 * s, 2.0 * s, 3.8 * s, [248, 252, 255], 0.95, 7);
     }
   };
 
@@ -385,7 +387,7 @@
 
     var faces = [];
     this.drawTerrain(faces, world);
-    this.drawClouds(faces, dt);
+    this.drawClouds(faces, dt, world.SIZE);
     // entities (sorted with the terrain by depth)
     for (var i = 0; i < world.entities.length; i++) {
       var e = world.entities[i];

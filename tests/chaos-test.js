@@ -46,7 +46,7 @@ function makeCtx() {
 }
 
 const ROOT = path.join(__dirname, '..');
-for (const f of ['js/vocab.js', 'js/models.js', 'js/share.js', 'js/world.js', 'js/render.js']) {
+for (const f of ['js/vocab.js', 'js/models.js', 'js/share.js', 'js/world.js', 'js/render.js', 'js/sound.js']) {
   eval(fs.readFileSync(path.join(ROOT, f), 'utf8'));
 }
 const V = global.Vocab, M = global.Game.Models, W = global.Game.World, Share = global.Game.Share;
@@ -300,6 +300,27 @@ function runSuite(seed) {
     ok(noThrow(() => wo2.load(JSON.parse(JSON.stringify(wo.serialize()))), 'object world reload') === true, 'object world reloads');
     ok(wo2.entities.some(x => x.spec && x.spec.kind === 'object'), 'objects persist through save');
     ok(noThrow(() => wo.undo(), 'undo event') === true, 'event undoable');
+  }
+
+  // A4) sound cues: the world narrates, Sound performs (silent no-op headless)
+  {
+    const Snd = global.Game.Sound;
+    ok(!!Snd && typeof Snd.play === 'function' && typeof Snd.update === 'function' && typeof Snd.setMuted === 'function', 'Sound module loaded');
+    ok(noThrow(() => { Snd.play('boom'); Snd.play('bogus'); Snd.update(new W(1)); Snd.setMuted(true); Snd.resume(); Snd.play('pop'); Snd.setMuted(false); return true; }, 'Sound calls headless') === true, 'Sound headless no-throw');
+    const ws = new W(seed ^ 0x50);
+    ws.drainSounds();
+    noThrow(() => ws.spawnWord('انفجار'), 'cue explosion');
+    ok(ws.soundQueue.indexOf('boom') >= 0, 'explosion cues boom');
+    const drained = ws.drainSounds();
+    ok(Array.isArray(drained) && ws.soundQueue.length === 0, 'drainSounds empties queue');
+    noThrow(() => ws.spawnWord('زلزله'), 'cue quake');
+    ok(ws.soundQueue.indexOf('rumble') >= 0, 'quake cues rumble');
+    ws.drainSounds();
+    noThrow(() => ws.spawnWord('duck'), 'cue duck spawn');
+    ok(ws.soundQueue.indexOf('pop') >= 0, 'spawn cues pop');
+    ws.tornadoT = 5; ws.rainbowT = 5; ws.eclipseT = 5; ws.hailT = 5; ws.auroraT = 5;
+    const lbl = ws.weatherLabel();
+    ok(lbl.indexOf('tornado') >= 0 && lbl.indexOf('rainbow') >= 0 && lbl.indexOf('eclipse') >= 0 && lbl.indexOf('aurora') >= 0 && lbl.indexOf('hailing') >= 0, 'weatherLabel sky states: ' + lbl);
   }
 
   // B) model builds under random/extreme animation state
