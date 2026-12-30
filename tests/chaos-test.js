@@ -234,6 +234,74 @@ function runSuite(seed) {
     ok(seen.size >= 1000, 'distinct combined creatures dense: ' + seen.size + '/' + N);
   }
 
+
+  // A3) objects & events: compositional describers, builders, world arbitration
+  {
+    const OBJS = ['car','bus','truck','bicycle','motorcycle','train','tram','airplane','jet','helicopter','rocket',
+      'boat','ship','submarine','chair','armchair','throne','table','desk','bed','sofa','shelf','wardrobe','house',
+      'castle','tower','tent','church','mosque','barn','bridge','lighthouse','treehouse','hammer','axe','shovel',
+      'pickaxe','saw','wrench','drill','broom','scissors','sword','shield','spear','bow','cannon','bomb','chest',
+      'barrel','bottle','kettle','bucket','basket','backpack','suitcase','cage','guitar','violin','piano','drum',
+      'trumpet','flute','harp','umbrella','ladder','stairs','swing','fence','gate','statue','fountain','lamp',
+      'candle','clock','gear','wheel','magnet','kite','flag','key','mirror','book','carpet','planet','star','moon',
+      'banana','grapes','strawberry','cherry','pineapple','bread','cake','pizza','donut','burger','cheese','carrot',
+      'pumpkin','apple','ماشین','قطار','صندلی','هواپیما','شمشیر','چکش','قایق','کشتی'];
+    for (const w of OBJS) {
+      const d = noThrow(() => V.describeObject(w), 'describeObject ' + w);
+      ok(!!d && d.spec && d.spec.kind === 'object' && !!d.spec.arch && !!d.spec.sub, 'object spec: ' + w);
+      if (!d) continue;
+      bundleInvariants(d, 'object ' + w);
+      const ent = { name: d.name, size: d.size * (0.3 + rng() * 2.2), locomotion: d.locomotion, elements: d.elements,
+        glyph: d.glyph, color: d.color, spec: d.spec, animT: rng() * 1000, gait: 0, moving: false, settled: false };
+      const parts = noThrow(() => M.build(ent), 'build object ' + w);
+      if (parts) ok(parts.length > 0 && parts.every(p => p.p.every(Number.isFinite) && p.d.every(Number.isFinite) && HEX6.test(p.c)), 'object build sane: ' + w);
+    }
+    const phrases = [['red sports car', 'vehicle'], ['fire truck', 'truck'], ['wooden throne', 'throne'],
+      ['glass bottle', 'bottle'], ['golden key', 'key'], ['ماشین قرمز', 'vehicle'], ['صندلی چوبی', 'chair']];
+    for (const [ph, want] of phrases) {
+      const d = noThrow(() => V.describeObject(ph), 'object phrase ' + ph);
+      ok(!!d && (d.spec.sub === want || d.spec.arch === want), 'object phrase: ' + ph);
+    }
+    const ft = V.describeObject('fire truck');
+    ok(!!ft && ft.elements.indexOf('fire') >= 0, 'fire truck carries fire element');
+    ok(V.describeObject('xqzvbn') === null && V.describeObject('dragon') === null, 'object describer rejects non-objects');
+
+    const EVS = ['fireworks','meteor','eclipse','aurora','party','tornado','tsunami','lightning','explosion',
+      'eruption','rainbow','hail','wildfire','drought','انفجار','آتشبازی','شهاب','کسوف','شفق','جشن','گردباد','سونامی','رعدوبرق','تگرگ','رنگینکمان'];
+    for (const w of EVS) {
+      const e = noThrow(() => V.describeEvent(w), 'describeEvent ' + w);
+      ok(!!e && typeof e.kind === 'string' && e.intensity >= 0.5 && e.intensity <= 2.2, 'event spec: ' + w);
+    }
+    ok(V.describeEvent('انفجار شدید').intensity > 1.2, 'شدید intensifies event');
+    ok(V.describeEvent('light rain').kind === 'rain' && V.describeEvent('light rain').intensity < 1, 'light softens event');
+    ok(V.describeEvent('dragon') === null, 'event describer rejects creatures');
+
+    const wo = new W(seed ^ 0x5eed);
+    const oc = noThrow(() => wo.spawnWord('red car'), 'spawn red car');
+    ok(!!oc && oc.spec && oc.spec.kind === 'object' && oc.locomotion === 'static', 'world spawns object');
+    wo.spawnWord('fire truck'); wo.spawnWord('ماشین قرمز'); wo.spawnWord('wooden throne'); wo.spawnWord('pizza');
+    const ev1 = noThrow(() => wo.spawnWord('fireworks'), 'spawn fireworks');
+    ok(!!ev1 && ev1.env === 'event:fireworks' && typeof ev1.msg === 'string', 'world fires event');
+    const nBefore = wo.entities.length;
+    const ev2 = noThrow(() => wo.spawnWord('party'), 'spawn party');
+    ok(!!ev2 && wo.entities.length >= nBefore, 'party guests in world');
+    noThrow(() => wo.spawnWord('rainbow'), 'spawn rainbow');
+    ok(wo.rainbowT > 0, 'rainbow sky state on');
+    noThrow(() => wo.spawnWord('volcano'), 'spawn volcano');
+    ok(wo.entities.some(x => x.name === 'volcano'), 'volcano preset still spawns');
+    noThrow(() => wo.spawnWord('meteor'), 'spawn meteor');
+    noThrow(() => wo.spawnWord('eruption'), 'spawn eruption');
+    noThrow(() => wo.spawnWord('tornado'), 'spawn tornado');
+    noThrow(() => wo.spawnWord('انفجار شدید'), 'spawn انفجار شدید');
+    for (let i = 0; i < 600; i++) wo.tick(1 / 60);
+    ok(wo.fxQueue.length === 0, 'event queue drained');
+    ok(wo.entities.every(x => isFinite(x.x) && isFinite(x.y) && isFinite(x.z) && x.x >= 0 && x.x <= wo.SIZE && x.z >= 0 && x.z <= wo.SIZE), 'post-event entities sane');
+    const wo2 = new W(seed ^ 0x1234);
+    ok(noThrow(() => wo2.load(JSON.parse(JSON.stringify(wo.serialize()))), 'object world reload') === true, 'object world reloads');
+    ok(wo2.entities.some(x => x.spec && x.spec.kind === 'object'), 'objects persist through save');
+    ok(noThrow(() => wo.undo(), 'undo event') === true, 'event undoable');
+  }
+
   // B) model builds under random/extreme animation state
   for (let i = 0; i < 60; i++) {
     const src = rng();
@@ -350,6 +418,11 @@ function runSuite(seed) {
       cur.fogT = rng() < 0.2 ? 10 : 0;
       cur.isNight = rng() < 0.3;
       cur.lightning = rng() < 0.3 ? 1 : 0;
+      cur.rainbowT = rng() < 0.25 ? 10 : 0;
+      cur.auroraT = rng() < 0.25 ? 10 : 0;
+      cur.eclipseT = rng() < 0.25 ? 10 : 0;
+      if (rng() < 0.4) cur.burst(cur.SIZE / 2, cur.heightAt(cur.SIZE / 2, cur.SIZE / 2) + 6, cur.SIZE / 2, 24, 'confetti', 3, 100, ['#ff5a5a', '#ffd83d'], 0.35, 2);
+      if (rng() < 0.4) cur.burst(cur.SIZE / 2, cur.heightAt(cur.SIZE / 2, cur.SIZE / 2) + 6, cur.SIZE / 2, 18, 'spark', 4, 60, ['#eaf6ff', '#ffb03a'], 0.3, 1);
       noThrow(() => rr.draw(cur, 1 / 60), 'draw ' + i);
     }
   }

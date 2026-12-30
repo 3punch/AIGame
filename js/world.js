@@ -67,6 +67,9 @@
     this.shakeT = 0; this.shakeAmp = 0;
     this.isNight = false;
     this.lightning = 0; this.stormCd = 2; this.rainAcc = 0;
+    this.rainbowT = 0; this.auroraT = 0; this.eclipseT = 0;
+    this.tornadoT = 0; this.tornadoPower = 1; this.tornadoX = 0; this.tornadoZ = 0;
+    this.hailT = 0; this.hailX = 0; this.hailZ = 0; this.fxQueue = [];
     this.generateTerrain();
   }
 
@@ -296,6 +299,345 @@
     return true;
   };
 
+
+  // ---- events: everything summonable (explosions, meteors, parties,
+  // tornadoes, tsunamis, sky wonders...) built from particles, terrain,
+  // weather and timed sky states. describeEvent() picks the kind;
+  // applyEvent() makes it happen. ------------------------------------------
+  World.prototype.burst = function (x, y, z, n, type, speed, life, colors, r, upBias) {
+    for (var i = 0; i < n; i++) {
+      var a = Math.random() * Math.PI * 2;
+      var sp = speed * (0.25 + Math.random() * 0.95);
+      this.particles.push({
+        x: x, y: y, z: z,
+        vx: Math.cos(a) * sp,
+        vy: (Math.random() - 0.5) * speed * 2 + (upBias || 0),
+        vz: Math.sin(a) * sp,
+        life: life * (0.5 + Math.random() * 0.9), max: life, type: type,
+        r: (r || 0.3) * (0.6 + Math.random() * 0.9),
+        color: colors && colors.length ? colors[(Math.random() * colors.length) | 0] : undefined
+      });
+    }
+  };
+
+  World.prototype.scheduleFx = function (delay, fn, args) {
+    this.fxQueue.push({ at: this.time + delay, fn: fn, args: args || [] });
+  };
+
+  World.prototype.randomPoint = function (margin) {
+    margin = margin || 8;
+    return {
+      x: margin + Math.random() * Math.max(1, this.SIZE - margin * 2),
+      z: margin + Math.random() * Math.max(1, this.SIZE - margin * 2)
+    };
+  };
+
+  World.prototype.igniteAt = function (x, z, rCells, prob) {
+    var c = this.cellOf(x, z), changed = 0;
+    var r = Math.ceil(rCells);
+    for (var gz = c.gz - r; gz <= c.gz + r; gz++) {
+      for (var gx = c.gx - r; gx <= c.gx + r; gx++) {
+        if (gx < 0 || gx >= this.GW || gz < 0 || gz >= this.GZ) continue;
+        var dx = gx - c.gx, dz = gz - c.gz;
+        if (dx * dx + dz * dz > rCells * rCells) continue;
+        if (Math.random() > (prob === undefined ? 1 : prob)) continue;
+        var id = this.idx(gx, gz);
+        if (!this.water[id] && !this.fire[id]) { this.fire[id] = FIRE_MAX; changed++; }
+      }
+    }
+    return changed;
+  };
+
+  World.prototype.explodeAt = function (x, z, power) {
+    power = Math.max(0.4, power || 1);
+    var y = this.heightAt(x, z);
+    var R = 4 + power * 3.2;
+    this.flashAt(x, y + 2, z, 3 + power * 2.5);
+    this.burst(x, y + 1.5, z, Math.round(26 * power), 'spark', 7 * power, 42, ['#ff9a3d', '#ffc93d', '#ff6a1a', '#ffffff'], 0.3, 3.5);
+    this.burst(x, y + 1, z, Math.round(16 * power), 'dust', 4.5 * power, 62, ['#8a7a5f', '#6e6252', '#9c8a6d'], 1.25, 1.5);
+    this.burst(x, y + 2.2, z, Math.round(10 * power), 'steam', 2.4 * power, 58, ['#cfd6dd', '#aeb8c2'], 1.7, 2.5);
+    this.igniteAt(x, z, 1.6 + power * 1.7, 0.75);
+    for (var i = this.entities.length - 1; i >= 0; i--) {
+      var e = this.entities[i];
+      if (e.locomotion === 'static') continue;
+      var d = Math.hypot(e.x - x, e.z - z);
+      if (d < R * 0.42 && e.size < 1.7) e.dead = true;
+      else if (d < R) {
+        var dd = Math.max(1, d);
+        e.x = clamp(e.x + (e.x - x) / dd * 2.4, 1, this.SIZE - 1);
+        e.z = clamp(e.z + (e.z - z) / dd * 2.4, 1, this.SIZE - 1);
+        e.heading += (Math.random() - 0.5) * 2.6;
+      }
+    }
+    this.shakeT = Math.max(this.shakeT, 0.5 + power * 0.3);
+    this.shakeAmp = Math.max(this.shakeAmp, 0.4 + power * 0.4);
+  };
+
+  World.prototype.fireworkBurst = function (x, z, h, colors, power) {
+    var y = this.heightAt(x, z) + h;
+    this.flashAt(x, y, z, 1.8 + power);
+    this.burst(x, y, z, Math.round(30 * power), 'spark', 5.5 * power, 68, colors, 0.3, 0);
+    if (power > 0.55) this.scheduleFx(0.5, 'fireworkBurst', [x, z, Math.max(6, h - 3.5), colors, power * 0.55]);
+  };
+
+  World.prototype.fireworks = function (power) {
+    var c = this.randomPoint(10);
+    var bursts = Math.round(3 + power * 3);
+    var cols = [
+      ['#ff5a5a', '#ffb03a', '#ffd83d'], ['#7fd4ff', '#3ec6e0', '#bfe9ff'],
+      ['#ff8fc0', '#c77dff', '#ffd83d'], ['#7dff9a', '#3fa362', '#e8ffd8']
+    ];
+    for (var i = 0; i < bursts; i++) {
+      var bx = clamp(c.x + (Math.random() - 0.5) * 28, 4, this.SIZE - 4);
+      var bz = clamp(c.z + (Math.random() - 0.5) * 28, 4, this.SIZE - 4);
+      this.scheduleFx(i * 0.55, 'fireworkBurst', [bx, bz, 12 + Math.random() * 7, cols[i % 4], power]);
+    }
+  };
+
+  World.prototype.meteorStreak = function (x1, y1, z1, x2, y2, z2, power, step) {
+    var f = step / 4;
+    var px = x1 + (x2 - x1) * f, py = y1 + (y2 - y1) * f, pz = z1 + (z2 - z1) * f;
+    this.burst(px, py, pz, 3, 'spark', 1.1, 24, ['#ffb03a', '#ffffff', '#ff8c1a'], 0.35, 0);
+    this.burst(px, py, pz, 1, 'steam', 0.5, 32, ['#dfe6ee'], 1.2, 0);
+    if (step < 4) {
+      this.scheduleFx(0.09, 'meteorStreak', [x1, y1, z1, x2, y2, z2, power, step + 1]);
+    } else {
+      this.explodeAt(x2, z2, Math.max(0.6, power * 0.9));
+      var c = this.cellOf(x2, z2), r = 1 + Math.round(power);
+      for (var gz = c.gz - r; gz <= c.gz + r; gz++) {
+        for (var gx = c.gx - r; gx <= c.gx + r; gx++) {
+          if (gx < 0 || gx >= this.GW || gz < 0 || gz >= this.GZ) continue;
+          var dx = gx - c.gx, dz = gz - c.gz;
+          if (dx * dx + dz * dz <= r * r) {
+            var id = this.idx(gx, gz);
+            this.heights[id] = Math.max(-1, this.heights[id] - 0.9);
+          }
+        }
+      }
+      this.recomputePeaks();
+    }
+  };
+
+  World.prototype.meteor = function (power) {
+    var t = this.randomPoint(10);
+    var sx = clamp(t.x + 28, 4, this.SIZE - 4);
+    var sz = clamp(t.z - 22, 4, this.SIZE - 4);
+    var sy = this.heightAt(sx, sz) + 27;
+    this.scheduleFx(0.05, 'meteorStreak', [sx, sy, sz, t.x, this.heightAt(t.x, t.z) + 1, t.z, power, 0]);
+  };
+
+  World.prototype.eruptBurst = function (x, z, power) {
+    var y = this.heightAt(x, z);
+    this.burst(x, y + 1, z, Math.round(20 * power), 'spark', 3.2, 72, ['#ff6a1a', '#ffb03a', '#ff3d00'], 0.35, 9);
+    this.burst(x, y + 3, z, Math.round(8 * power), 'steam', 2, 82, ['#b9c0c9', '#9aa3ad'], 2, 4);
+    this.burst(x, y + 1, z, Math.round(10 * power), 'dust', 3, 72, ['#8a7a5f', '#6e6252'], 1.6, 5);
+    this.flashAt(x, y + 2, z, 2.5);
+    if (Math.random() < 0.75) {
+      this.igniteAt(x + (Math.random() - 0.5) * 7, z + (Math.random() - 0.5) * 7, 1.6, 0.8);
+    }
+  };
+
+  World.prototype.eruption = function (power) {
+    var px = this.peak.x, pz = this.peak.z;
+    for (var i = 0; i < 5; i++) this.scheduleFx(i * 0.4, 'eruptBurst', [px, pz, power]);
+    var c = this.cellOf(px, pz);
+    var id = this.idx(clamp(c.gx, 0, this.GW - 1), clamp(c.gz, 0, this.GZ - 1));
+    this.heights[id] = Math.min(16, this.heights[id] + 0.6 * power);
+    this.recomputePeaks();
+    this.shakeT = Math.max(this.shakeT, 1.2);
+    this.shakeAmp = Math.max(this.shakeAmp, 0.35 + power * 0.3);
+  };
+
+  World.prototype.confettiPop = function (x, z, cols) {
+    var y = this.heightAt(x, z) + 4 + Math.random() * 2.5;
+    this.burst(x, y, z, 22, 'confetti', 3.4, 115, cols, 0.35, 2.2);
+    this.flashAt(x, y, z, 1.3);
+  };
+
+  World.prototype.party = function (power) {
+    var c = this.randomPoint(12);
+    var cols = ['#ff5a5a', '#ffd83d', '#3ec6e0', '#7dff9a', '#ff8fc0', '#c77dff'];
+    var n = Math.round(6 + power * 5);
+    for (var i = 0; i < n; i++) {
+      this.scheduleFx(i * 0.35, 'confettiPop',
+        [c.x + (Math.random() - 0.5) * 18, c.z + (Math.random() - 0.5) * 18, cols]);
+    }
+    var V = (global.Game && global.Game.Vocab) || global.Vocab;
+    if (V) {
+      var guests = ['duck', 'bird', 'butterfly', 'bee', 'rabbit', 'frog'];
+      var ng = Math.min(2 + Math.round(power * 2), 6);
+      for (var g = 0; g < ng; g++) {
+        var rec = V.get(guests[(Math.random() * guests.length) | 0], true);
+        if (!rec || rec.material) continue;
+        var gx = clamp(c.x + (Math.random() - 0.5) * 14, 2, this.SIZE - 2);
+        var gz = clamp(c.z + (Math.random() - 0.5) * 14, 2, this.SIZE - 2);
+        var ge = this.addEntity(rec, gx, gz, null);
+        this.flashAt(ge.x, this.heightAt(ge.x, ge.z) + 2, ge.z, 2);
+      }
+    }
+    this.flashAt(c.x, this.heightAt(c.x, c.z) + 3, c.z, 3);
+  };
+
+  World.prototype.tornado = function (power) {
+    var c = this.randomPoint(14);
+    this.tornadoX = c.x; this.tornadoZ = c.z;
+    this.tornadoT = 7 * power;
+    this.tornadoPower = power;
+  };
+
+  World.prototype.tsunami = function (power) {
+    this.makePond(this.basin.x, this.basin.z, Math.round(6 + power * 4), 4);
+    this.flood();
+    var bx = this.basin.x, bz = this.basin.z;
+    this.burst(bx, this.heightAt(bx, bz) + 2, bz, Math.round(26 * power), 'steam', 6, 55, ['#dfeef7', '#bfe4ff'], 1.6, 3);
+    this.shakeT = Math.max(this.shakeT, 1);
+    this.shakeAmp = Math.max(this.shakeAmp, 0.5 + power * 0.3);
+  };
+
+  World.prototype.lightningStrike = function (power) {
+    var c = this.randomPoint(8);
+    this.lightning = 1;
+    var y = this.heightAt(c.x, c.z);
+    this.flashAt(c.x, y + 4, c.z, 3 + power);
+    this.burst(c.x, y + 1, c.z, Math.round(14 * power), 'spark', 5, 30, ['#ffffff', '#cfe4ff', '#ffd83d'], 0.3, 2);
+    this.igniteAt(c.x, c.z, 1.2, 0.7);
+    var best = null, bd = Infinity;
+    for (var i = 0; i < this.entities.length; i++) {
+      var e = this.entities[i];
+      var d = Math.hypot(e.x - c.x, e.z - c.z);
+      if (d < bd) { bd = d; best = e; }
+    }
+    if (best && bd < 5 && best.locomotion !== 'static') {
+      best.dead = true;
+      this.burst(best.x, best.y + 1, best.z, 16, 'spark', 4, 30, ['#ffffff', '#ffd83d'], 0.3, 2);
+    } else if (best && bd < 12) {
+      best.heading += (Math.random() - 0.5) * 3;
+    }
+    this.shakeT = Math.max(this.shakeT, 0.4);
+    this.shakeAmp = Math.max(this.shakeAmp, 0.3);
+  };
+
+  World.prototype.wildfireSpot = function (x, z, power) {
+    var px = clamp(x + (Math.random() - 0.5) * 16, 2, this.SIZE - 2);
+    var pz = clamp(z + (Math.random() - 0.5) * 16, 2, this.SIZE - 2);
+    this.igniteAt(px, pz, 1.5, 0.8);
+    this.burst(px, this.heightAt(px, pz) + 1.5, pz, 10, 'spark', 3, 40, ['#ff9a3d', '#ffb03a'], 0.3, 3);
+  };
+
+  World.prototype.wildfire = function (power) {
+    var c = this.randomPoint(10);
+    this.igniteAt(c.x, c.z, 2 + power * 2.5, 0.85);
+    this.startWind(6 * power, 1 + power);
+    for (var i = 0; i < 4; i++) this.scheduleFx(i * 0.5, 'wildfireSpot', [c.x, c.z, power]);
+  };
+
+  World.prototype.drought = function (power) {
+    for (var i = 0; i < this.water.length; i++) {
+      if (this.water[i] > 0 && Math.random() < 0.35 + power * 0.25) this.water[i] = 0;
+    }
+    this.clearWeather();
+    var c = this.randomPoint(10);
+    this.burst(c.x, this.heightAt(c.x, c.z) + 1, c.z, 14, 'dust', 3, 60, ['#c9a876', '#a8763e'], 1.4, 1);
+  };
+
+  World.prototype.hail = function (power) {
+    var c = this.randomPoint(12);
+    this.hailX = c.x; this.hailZ = c.z;
+    this.hailT = 6 * power;
+  };
+
+  World.prototype.rainbow = function (power) { this.rainbowT = 16 * power + 6; };
+  World.prototype.aurora = function (power) { this.auroraT = 20 * power + 8; this.isNight = true; };
+  World.prototype.eclipse = function (power) { this.eclipseT = 14 * power + 6; this.isNight = true; };
+
+  World.prototype.applyEvent = function (kind, intensity) {
+    var p = Math.max(0.4, intensity || 1);
+    var msg = 'Something happens...';
+    switch (kind) {
+      case 'quake': this.earthquake(p); msg = p > 1.2 ? 'A mighty earthquake shakes the world!' : 'Earthquake! The ground trembles!'; break;
+      case 'explosion': { var ep = this.randomPoint(9); this.explodeAt(ep.x, ep.z, p); msg = 'BOOM!'; break; }
+      case 'eruption': this.eruption(p); msg = 'The volcano erupts!'; break;
+      case 'fireworks': this.fireworks(p); msg = 'Fireworks light the sky!'; break;
+      case 'meteor': this.meteor(p); msg = 'A meteor falls from the sky!'; break;
+      case 'eclipse': this.eclipse(p); msg = 'The sun is eclipsed...'; break;
+      case 'aurora': this.aurora(p); msg = 'Aurora dances in the sky!'; break;
+      case 'party': this.party(p); msg = 'Let the party begin!'; break;
+      case 'tornado': this.tornado(p); msg = 'A tornado tears through!'; break;
+      case 'tsunami': this.tsunami(p); msg = 'A tsunami floods the land!'; break;
+      case 'lightning': this.lightningStrike(p); msg = 'Lightning strikes!'; break;
+      case 'wildfire': this.wildfire(p); msg = 'Wildfires rage!'; break;
+      case 'drought': this.drought(p); msg = 'Drought dries the land...'; break;
+      case 'hail': this.hail(p); msg = 'Hail falls from the sky!'; break;
+      case 'rainbow': this.rainbow(p); msg = 'A rainbow arcs across the sky!'; break;
+      case 'rain': this.startRain(18 * p); msg = 'Rain pours over the world!'; break;
+      case 'snow': this.startSnow(22 * p); msg = 'Snow begins to fall...'; break;
+      case 'storm': this.startStorm(25 * p); msg = 'A storm rolls in — thunder!'; break;
+      case 'wind': this.startWind(12 * p, 1 + p * 1.8); msg = 'A wind sweeps across the land!'; break;
+      case 'fog': this.startFog(20 * p); msg = 'Fog creeps over everything...'; break;
+      case 'flood': this.flood(); msg = 'Flood! The low ground disappears underwater!'; break;
+    }
+    return { env: 'event:' + kind, msg: msg };
+  };
+
+  World.prototype.updateEventFx = function (dt) {
+    for (var i = this.fxQueue.length - 1; i >= 0; i--) {
+      var q = this.fxQueue[i];
+      if (this.time >= q.at) {
+        this.fxQueue.splice(i, 1);
+        var fn = this[q.fn];
+        if (fn) fn.apply(this, q.args);
+      }
+    }
+    if (this.rainbowT > 0) this.rainbowT -= dt;
+    if (this.auroraT > 0) this.auroraT -= dt;
+    if (this.eclipseT > 0) this.eclipseT -= dt;
+    if (this.hailT > 0) {
+      this.hailT -= dt;
+      for (var h = 0; h < 3; h++) {
+        var hx = clamp(this.hailX + (Math.random() - 0.5) * 38, 2, this.SIZE - 2);
+        var hz = clamp(this.hailZ + (Math.random() - 0.5) * 38, 2, this.SIZE - 2);
+        this.particles.push({
+          x: hx, y: this.heightAt(hx, hz) + 11 + Math.random() * 4, z: hz,
+          vx: (Math.random() - 0.5) * 1.2, vy: -7, vz: (Math.random() - 0.5) * 1.2,
+          life: 40, max: 40, type: 'spark', r: 0.22, color: '#eaf6ff'
+        });
+      }
+    }
+    if (this.tornadoT > 0) {
+      this.tornadoT -= dt;
+      var p = this.tornadoPower || 1;
+      this.tornadoX += (Math.random() - 0.5) * 13 * dt * p + dt * 1.1;
+      this.tornadoZ += (Math.random() - 0.5) * 13 * dt * p;
+      this.tornadoX = clamp(this.tornadoX, 5, this.SIZE - 5);
+      this.tornadoZ = clamp(this.tornadoZ, 5, this.SIZE - 5);
+      var gy = this.heightAt(this.tornadoX, this.tornadoZ);
+      for (var s = 0; s < 3; s++) {
+        var aa = Math.random() * Math.PI * 2;
+        var rr = 1.5 + Math.random() * 2.4 * p;
+        this.particles.push({
+          x: this.tornadoX + Math.cos(aa) * rr, y: gy + Math.random() * 7 * p,
+          z: this.tornadoZ + Math.sin(aa) * rr,
+          vx: -Math.sin(aa) * 6.5, vy: 2 + Math.random() * 2, vz: Math.cos(aa) * 6.5,
+          life: 34, max: 34, type: 'dust', r: 1.1
+        });
+      }
+      for (var j = 0; j < this.entities.length; j++) {
+        var e = this.entities[j];
+        if (e.locomotion === 'static') continue;
+        var dx = this.tornadoX - e.x, dz = this.tornadoZ - e.z;
+        var d2 = dx * dx + dz * dz;
+        if (d2 < 64) {
+          var d = Math.sqrt(d2) || 1;
+          e.x = clamp(e.x + (dx / d) * dt * 4.5 + (-dz / d) * dt * 3, 1, this.SIZE - 1);
+          e.z = clamp(e.z + (dz / d) * dt * 4.5 + (dx / d) * dt * 3, 1, this.SIZE - 1);
+          e.heading += dt * 5;
+          if (d < 2.2 && e.size < 1.25 && Math.random() < dt * 0.4) e.dead = true;
+        }
+      }
+    }
+  };
+
+
   World.prototype.tryEnvCommand = function (text) {
     var norm = text.toLowerCase().replace(/‌/g, ' ').replace(/\s+/g, ' ').trim();
     var tokens = norm.split(' ').filter(Boolean);
@@ -381,15 +723,40 @@
     var words = text.trim().toLowerCase().split(/\s+/).filter(Boolean);
     if (words.length === 0) return null;
 
-    // General path: if any word is not a known preset, compose a creature
-    // from meaning fragments (describe) instead of fuzzy/fusion guessing.
+    // General path: compose from meaning — creature, object or event —
+    // instead of fuzzy/fusion guessing. The longest meaning wins; exact
+    // one-word presets keep their classic behaviour (volcano, car...).
     var allKnown = words.every(function (wd) { return !!global.Vocab.get(wd, true); });
-    if (!allKnown || global.Vocab.hasWhole(text)) {
-      var described = global.Vocab.describe(text);
-      if (described) {
+    var exactPreset = words.length === 1 && allKnown && !global.Vocab.hasWhole(text);
+    if (!exactPreset) {
+      var evDesc = global.Vocab.describeEvent(text);
+      var crDesc = (!allKnown || global.Vocab.hasWhole(text)) ? global.Vocab.describe(text) : null;
+      var obDesc = global.Vocab.describeObject(text);
+      var evHit = evDesc ? evDesc.hitLen : -1;
+      var crHit = crDesc ? crDesc.hitLen : -1;
+      var obHit = obDesc ? obDesc.hitLen : -1;
+      if (evDesc && evHit >= obHit && evHit >= crHit) {
+        var erec = { entities: [], changes: [], heightsBackup: this.heights.slice() };
+        var beforeIds = this.entities.map(function (e) { return e.id; });
+        var evRes = this.applyEvent(evDesc.kind, evDesc.intensity);
+        for (var ei = 0; ei < this.entities.length; ei++) {
+          if (beforeIds.indexOf(this.entities[ei].id) < 0) erec.entities.push(this.entities[ei].id);
+        }
+        this.spawnHistory.push(erec);
+        return evRes;
+      }
+      if (obDesc && (obHit > crHit || (obHit === crHit && crHit < 1000))) {
+        var orec = { entities: [], changes: [], heightsBackup: null };
+        var op = this.spawnPoint(obDesc);
+        var oe = this.addEntity(obDesc, op.x, op.z, orec);
+        this.spawnHistory.push(orec);
+        this.flashAt(oe.x, oe.y + 1.5, oe.z, 2.5);
+        return oe;
+      }
+      if (crDesc) {
         var drec = { entities: [], changes: [], heightsBackup: null };
-        var dp = this.spawnPoint(described);
-        var de = this.addEntity(described, dp.x, dp.z, drec);
+        var dp = this.spawnPoint(crDesc);
+        var de = this.addEntity(crDesc, dp.x, dp.z, drec);
         this.spawnHistory.push(drec);
         this.flashAt(de.x, de.y + 1.5, de.z, 2.5);
         return de;
@@ -548,6 +915,7 @@
     this.updateFire();
     this.updateEntities(dt);
     this.updateParticles(dt);
+    this.updateEventFx(dt);
     if (this.entities.some(function (e) { return e.dead; })) {
       this.entities = this.entities.filter(function (e) { return !e.dead; });
     }
@@ -984,6 +1352,12 @@
       if (p.type === 'spark') p.vy -= dt * 9;
       if (p.type === 'dust') p.vy *= (1 - dt * 1.5);
       if (p.type === 'flash') p.vy *= 0.9;
+      if (p.type === 'confetti') {
+        p.vy -= dt * 2.4;
+        if (p.vy < -1.6) p.vy = -1.6;
+        p.vx *= (1 - dt * 1.4); p.vz *= (1 - dt * 1.4);
+        p.x += Math.sin(p.life * 0.32 + p.x * 0.7 + p.z) * dt * 1.8;
+      }
       if (p.life <= 0) ps.splice(i, 1);
     }
     if (ps.length > 500) ps.splice(0, ps.length - 500);

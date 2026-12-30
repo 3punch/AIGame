@@ -339,7 +339,7 @@
     this.target.z = world.SIZE / 2;
     this.target.y = 4;
     this.shakeAmpW = (world.shakeT > 0) ? world.shakeAmp : 0;
-    this.lightMul = world.isNight ? 0.55 : (world.stormT > 0 ? 0.8 : (world.rainT > 0 ? 0.88 : 1));
+    this.lightMul = world.eclipseT > 0 ? 0.34 : (world.isNight ? 0.55 : (world.stormT > 0 ? 0.8 : (world.rainT > 0 ? 0.88 : 1)));
     this.calcCamera();
     var ctx = this.ctx;
     // sky (depends on time of day + weather)
@@ -414,6 +414,61 @@
         ctx.lineWidth = 1;
         ctx.stroke();
       }
+    }
+
+    // sky wonders: rainbow arc, aurora ribbons, eclipse disc (screen-space)
+    if (world.rainbowT > 0) {
+      var raf = Math.min(1, world.rainbowT / 2.5);
+      var rcx = this.vw * 0.5, rcy = this.vh * 0.95;
+      var rR = Math.min(this.vw, this.vh) * 0.88;
+      var rcols = ['rgba(255,80,80,', 'rgba(255,160,60,', 'rgba(255,230,90,',
+                   'rgba(90,220,120,', 'rgba(80,160,255,', 'rgba(170,110,255,'];
+      ctx.save();
+      for (var rbi = 0; rbi < 6; rbi++) {
+        ctx.beginPath();
+        ctx.arc(rcx, rcy, rR - rbi * 7, Math.PI, Math.PI * 2);
+        ctx.strokeStyle = rcols[rbi] + (0.32 * raf).toFixed(3) + ')';
+        ctx.lineWidth = 6;
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+    if (world.auroraT > 0) {
+      var aaf = Math.min(1, world.auroraT / 3);
+      ctx.save();
+      var acols = ['rgba(80,255,170,', 'rgba(120,220,255,', 'rgba(190,140,255,'];
+      for (var abi = 0; abi < 3; abi++) {
+        var baseY = this.vh * (0.09 + abi * 0.055);
+        ctx.beginPath();
+        for (var axx = 0; axx <= this.vw; axx += 24) {
+          var ayy = baseY + Math.sin(axx * 0.008 + this.t * 0.7 + abi * 1.7) * 13
+                          + Math.sin(axx * 0.021 - this.t * 1.2) * 5;
+          if (axx === 0) ctx.moveTo(axx, ayy); else ctx.lineTo(axx, ayy);
+        }
+        ctx.lineTo(this.vw, baseY + 48);
+        ctx.lineTo(0, baseY + 48);
+        ctx.closePath();
+        var agrad = ctx.createLinearGradient(0, baseY, 0, baseY + 48);
+        agrad.addColorStop(0, acols[abi] + (0.30 * aaf).toFixed(3) + ')');
+        agrad.addColorStop(1, acols[abi] + '0)');
+        ctx.fillStyle = agrad;
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+    if (world.eclipseT > 0) {
+      var exx = this.vw * 0.5, eyy = this.vh * 0.15;
+      var err = Math.min(this.vw, this.vh) * 0.052;
+      ctx.save();
+      var egrad = ctx.createRadialGradient(exx, eyy, err * 0.6, exx, eyy, err * 3.4);
+      egrad.addColorStop(0, 'rgba(255,245,210,0.38)');
+      egrad.addColorStop(0.4, 'rgba(255,245,210,0.12)');
+      egrad.addColorStop(1, 'rgba(255,245,210,0)');
+      ctx.fillStyle = egrad;
+      ctx.beginPath(); ctx.arc(exx, eyy, err * 3.4, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#10131c';
+      ctx.beginPath(); ctx.arc(exx, eyy, err, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
     }
 
     // fog veil + lightning flash (screen-space, after faces)
@@ -531,8 +586,10 @@
       } else if (p.type === 'dust') {
         ctx.globalCompositeOperation = 'source-over';
         var dr2 = (0.7 + (1 - lifeF) * 2.2) * pr.scale;
-        ctx.fillStyle = 'rgba(195,165,115,' + (lifeF * 0.5).toFixed(3) + ')';
+        if (p.color) { ctx.globalAlpha = lifeF * 0.55; ctx.fillStyle = p.color; }
+        else ctx.fillStyle = 'rgba(195,165,115,' + (lifeF * 0.5).toFixed(3) + ')';
         ctx.beginPath(); ctx.arc(pr.x, pr.y, dr2, 0, Math.PI * 2); ctx.fill();
+        ctx.globalAlpha = 1;
       } else if (p.type === 'wind') {
         ctx.globalCompositeOperation = 'source-over';
         var tail = this.project(p.x - p.vx * 0.07, p.y - p.vy * 0.07, p.z - p.vz * 0.07);
@@ -543,8 +600,17 @@
         }
       } else if (p.type === 'spark') {
         ctx.globalCompositeOperation = 'lighter';
-        ctx.fillStyle = 'rgba(255,170,60,' + lifeF.toFixed(3) + ')';
+        if (p.color) { ctx.globalAlpha = lifeF; ctx.fillStyle = p.color; }
+        else ctx.fillStyle = 'rgba(255,170,60,' + lifeF.toFixed(3) + ')';
         ctx.beginPath(); ctx.arc(pr.x, pr.y, Math.max(1, 0.14 * pr.scale), 0, Math.PI * 2); ctx.fill();
+        ctx.globalAlpha = 1;
+      } else if (p.type === 'confetti') {
+        ctx.globalCompositeOperation = 'source-over';
+        ctx.globalAlpha = Math.min(1, lifeF * 1.6);
+        ctx.fillStyle = p.color || '#ff5a5a';
+        var cwu = Math.max(1.3, 0.11 * pr.scale);
+        ctx.fillRect(pr.x - cwu, pr.y - cwu * 0.6, cwu * 2, cwu * 1.2);
+        ctx.globalAlpha = 1;
       }
     }
     ctx.restore();

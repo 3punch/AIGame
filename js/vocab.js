@@ -215,8 +215,6 @@
     sun:    P('fire',  'flying',   'spread', false, 1.2, 'star'),
     comet:  P('air',   'flying',   'wander', false, 0.7, 'star'),
     planet: P('earth', 'flying',   'wander', false, 1.1, 'star'),
-    rainbow:P('air',   'flying',   'wander', false, 1.0, 'star'),
-    lightning:P('air', 'flying',   'wander', false, 0.6, 'star'),
     storm:  P('air',   'flying',   'wander', false, 1.2, 'cloud'),
     void:   P('',      'flying',   'wander', false, 1.0, 'star'),
     dream:  P('air',   'flying',   'wander', false, 0.8, 'star'),
@@ -1381,6 +1379,9 @@
       }
     }
     if (planHit && !spec.plan) spec.plan = planHit;
+    var meaningful = !!(wh || planHit);
+    var hitLen = Math.max(planKeyLen, palKeyLen);
+    if (wh) hitLen = 1000;
     // (token palette fields applied below; palKey from whole-word specs wins colors)
 
     // palette fields (stripes/antlers/trunk/tail/predator baked into palettes)
@@ -1584,8 +1585,386 @@
       material: false,
       fa: null,
       color: spec.colors.main,
+      meaningful: meaningful,
+      hitLen: hitLen,
       spec: spec
     };
+  }
+
+
+  // =========================================================================
+  // Compositional OBJECTS & EVENTS — the same trick as creatures, for
+  // everything else. describeObject() turns any object-ish word or phrase
+  // (chair, fire truck, wooden sofa, «صندلی چوبی», pizza...) into a buildable
+  // spec; describeEvent() does the same for phenomena (fireworks, meteor,
+  // «انفجار», party...). spawnWord arbitrates between creature / object /
+  // event by which description hit the longest meaning fragment.
+  // =========================================================================
+  var OBJECT_WORDS = normDict({
+    // land vehicles
+    car:['vehicle','car'], bus:['vehicle','bus'], truck:['vehicle','truck'], van:['vehicle','van'],
+    taxi:['vehicle','taxi'], jeep:['vehicle','car'], limousine:['vehicle','car'], convertible:['vehicle','car'],
+    pickup:['vehicle','truck'], ambulance:['vehicle','van'], caravan:['vehicle','van'], camper:['vehicle','van'],
+    tractor:['vehicle','tractor'], bulldozer:['vehicle','tractor'], excavator:['vehicle','tractor'],
+    forklift:['vehicle','tractor'], snowplow:['vehicle','tractor'], trailer:['vehicle','trailer'],
+    bicycle:['vehicle','bicycle'], bike:['vehicle','bicycle'], motorcycle:['vehicle','motorcycle'],
+    motorbike:['vehicle','motorcycle'], scooter:['vehicle','scooter'], tricycle:['vehicle','tricycle'],
+    unicycle:['vehicle','unicycle'], wheelchair:['vehicle','wheelchair'],
+    motor:['vehicle','motorcycle'],
+    // trains
+    train:['train','train'], locomotive:['train','train'], tram:['train','tram'], trolley:['train','tram'],
+    subway:['train','tram'], monorail:['train','tram'], maglev:['train','tram'],
+    // aircraft
+    airplane:['aircraft','plane'], aeroplane:['aircraft','plane'], plane:['aircraft','plane'],
+    jet:['aircraft','jet'], fighterjet:['aircraft','jet'], helicopter:['aircraft','helicopter'],
+    chopper:['aircraft','helicopter'], rocket:['aircraft','rocket'], balloon:['aircraft','balloon'],
+    blimp:['aircraft','blimp'], dirigible:['aircraft','blimp'], airship:['aircraft','blimp'],
+    drone:['aircraft','drone'], ufo:['aircraft','ufo'], spaceship:['aircraft','ufo'],
+    spacecraft:['aircraft','rocket'], glider:['aircraft','plane'], seaplane:['aircraft','plane'],
+    parachute:['prop','parachute'],
+    // boats
+    boat:['boat','boat'], ship:['boat','ship'], sailboat:['boat','sailboat'], rowboat:['boat','boat'],
+    steamboat:['boat','ship'], steamship:['boat','ship'], yacht:['boat','ship'], canoe:['boat','canoe'],
+    kayak:['boat','canoe'], raft:['boat','raft'], ferry:['boat','ship'], submarine:['boat','submarine'],
+    carrier:['boat','ship'], destroyer:['boat','ship'], cruiser:['boat','ship'], barge:['boat','boat'],
+    houseboat:['boat','ship'], gondola:['boat','canoe'], dinghy:['boat','boat'], catamaran:['boat','ship'],
+    clipper:['boat','sailboat'],
+    // furniture
+    chair:['furniture','chair'], armchair:['furniture','armchair'], sofa:['furniture','sofa'],
+    couch:['furniture','sofa'], loveseat:['furniture','sofa'], bench:['furniture','bench'],
+    stool:['furniture','stool'], desk:['furniture','desk'], bed:['furniture','bed'],
+    bunkbed:['furniture','bed'], crib:['furniture','crib'], cradle:['furniture','crib'],
+    wardrobe:['furniture','wardrobe'], closet:['furniture','wardrobe'], cupboard:['furniture','wardrobe'],
+    shelf:['furniture','shelf'], bookshelf:['furniture','shelf'], bookcase:['furniture','shelf'],
+    cabinet:['furniture','wardrobe'], dresser:['furniture','desk'], nightstand:['furniture','desk'],
+    throne:['furniture','throne'], recliner:['furniture','armchair'], hammock:['furniture','hammock'],
+    cot:['furniture','bed'],
+    // buildings & shelters
+    house:['building','house'], cottage:['building','house'], hut:['building','hut'], cabin:['building','house'],
+    villa:['building','house'], mansion:['building','house'], palace:['building','castle'],
+    castle:['building','castle'], fortress:['building','castle'], keep:['building','castle'],
+    tower:['building','tower'], church:['building','church'], cathedral:['building','church'],
+    chapel:['building','church'], temple:['building','temple'], mosque:['building','mosque'],
+    synagogue:['building','temple'], school:['building','building'], hospital:['building','building'],
+    library:['building','building'], barn:['building','barn'], stable:['building','barn'],
+    warehouse:['building','building'], factory:['building','building'], building:['building','building'],
+    apartment:['building','building'], skyscraper:['building','building'], lighthouse:['building','lighthouse'],
+    windmill:['building','windmill'], mill:['building','windmill'], silo:['building','tower'],
+    tent:['building','tent'], teepee:['building','tent'], yurt:['building','tent'], igloo:['building','tent'],
+    pagoda:['building','temple'], bridge:['building','bridge'], dam:['building','dam'],
+    bedroom:['building','house'],
+    // tools
+    hammer:['tool','hammer'], clawhammer:['tool','hammer'], sledgehammer:['tool','hammer'],
+    axe:['tool','axe'], shovel:['tool','shovel'], spade:['tool','shovel'], pickaxe:['tool','pickaxe'],
+    wrench:['tool','wrench'], screwdriver:['tool','screwdriver'], saw:['tool','saw'],
+    drill:['tool','drill'], rake:['tool','rake'], hoe:['tool','hoe'], broom:['tool','broom'],
+    brush:['tool','brush'], scissors:['tool','scissors'], pliers:['tool','pliers'],
+    trowel:['tool','shovel'], chisel:['tool','screwdriver'], pitchfork:['tool','pitchfork'],
+    scythe:['tool','scythe'],
+    // weapons
+    sword:['weapon','sword'], dagger:['weapon','dagger'], knife:['weapon','dagger'],
+    spear:['weapon','spear'], lance:['weapon','spear'], trident:['weapon','trident'],
+    mace:['weapon','mace'], whip:['weapon','whip'], bow:['weapon','bow'], crossbow:['weapon','bow'],
+    longbow:['weapon','bow'], arrow:['weapon','arrow'], pistol:['weapon','pistol'],
+    revolver:['weapon','pistol'], rifle:['weapon','rifle'], shotgun:['weapon','rifle'],
+    cannon:['weapon','cannon'], mortar:['weapon','cannon'], bomb:['weapon','bomb'],
+    grenade:['weapon','grenade'], missile:['weapon','missile'],
+    // containers
+    box:['container','box'], crate:['container','box'], chest:['container','chest'],
+    toolbox:['container','box'], barrel:['container','barrel'], keg:['container','barrel'],
+    bottle:['container','bottle'], flask:['container','bottle'], jar:['container','jar'],
+    jug:['container','jar'], vase:['container','jar'], pot:['container','pot'], teapot:['container','kettle'],
+    flowerpot:['container','pot'], kettle:['container','kettle'], bucket:['container','bucket'],
+    pail:['container','bucket'], basket:['container','basket'], bag:['container','bag'],
+    sack:['container','bag'], backpack:['container','backpack'], suitcase:['container','suitcase'],
+    briefcase:['container','suitcase'], handbag:['container','bag'], purse:['container','bag'],
+    wallet:['container','bag'], cage:['container','cage'], tank:['container','tank'],
+    canister:['container','tank'], thermos:['container','bottle'], lunchbox:['container','box'],
+    safe:['container','safe'], sandbox:['prop','sandbox'], carpet:['prop','carpet'], rug:['prop','carpet'],
+    // instruments
+    guitar:['instrument','guitar'], violin:['instrument','violin'], viola:['instrument','violin'],
+    cello:['instrument','violin'], ukulele:['instrument','guitar'], banjo:['instrument','guitar'],
+    mandolin:['instrument','guitar'], piano:['instrument','piano'], organ:['instrument','piano'],
+    keyboard:['instrument','piano'], accordion:['instrument','accordion'], drum:['instrument','drum'],
+    tambourine:['instrument','drum'], trumpet:['instrument','trumpet'], trombone:['instrument','trumpet'],
+    tuba:['instrument','trumpet'], frenchhorn:['instrument','trumpet'], flute:['instrument','flute'],
+    clarinet:['instrument','flute'], oboe:['instrument','flute'], saxophone:['instrument','flute'],
+    harp:['instrument','harp'], lyre:['instrument','harp'], xylophone:['instrument','xylophone'],
+    marimba:['instrument','xylophone'], harmonica:['instrument','flute'], bagpipes:['instrument','bagpipes'],
+    // props & misc things
+    umbrella:['prop','umbrella'], parasol:['prop','umbrella'], ladder:['prop','ladder'],
+    stairs:['prop','stairs'], staircase:['prop','stairs'], slide:['prop','slide'], swing:['prop','swing'],
+    seesaw:['prop','seesaw'], fence:['prop','fence'], gate:['prop','gate'], sign:['prop','sign'],
+    signpost:['prop','sign'], statue:['prop','statue'], monument:['prop','statue'],
+    fountain:['prop','fountain'], gazebo:['prop','gazebo'], lamp:['prop','lamp'],
+    lantern:['prop','lamp'], candle:['prop','candle'], chandelier:['prop','lamp'],
+    clock:['prop','clock'], watch:['prop','watch'], gear:['prop','gear'], cogwheel:['prop','gear'],
+    wheel:['prop','wheel'], pulley:['prop','gear'], lever:['prop','gear'], magnet:['prop','magnet'],
+    kite:['prop','kite'], flag:['prop','flag'], key:['prop','key'], mirror:['prop','mirror'],
+    notebook:['prop','book'], diary:['prop','book'], planet:['prop','planet'], star:['prop','star'],
+    moon:['prop','moon'],
+    // food & drink
+    apple:['food','apple'], pear:['food','apple'], peach:['food','apple'], plum:['food','apple'],
+    banana:['food','banana'], orange:['food','orange'], lemon:['food','orange'], lime:['food','orange'],
+    melon:['food','melon'], watermelon:['food','melon'], grape:['food','grapes'], grapes:['food','grapes'],
+    strawberry:['food','strawberry'], cherry:['food','cherry'], pineapple:['food','pineapple'],
+    kiwi:['food','kiwi'], mango:['food','apple'], papaya:['food','apple'], coconut:['food','apple'],
+    fig:['food','apple'], bread:['food','bread'], loaf:['food','bread'], cake:['food','cake'],
+    pie:['food','cake'], pizza:['food','pizza'], burger:['food','burger'], sandwich:['food','burger'],
+    taco:['food','burger'], burrito:['food','burger'], sushi:['food','sushi'], pasta:['food','pasta'],
+    spaghetti:['food','pasta'], cheese:['food','cheese'], egg:['food','egg'], carrot:['food','carrot'],
+    potato:['food','potato'], tomato:['food','tomato'], onion:['food','potato'], garlic:['food','potato'],
+    pumpkin:['food','pumpkin'], squash:['food','pumpkin'], cucumber:['food','potato'],
+    pepper:['food','potato'], candy:['food','candy'], lollipop:['food','candy'], donut:['food','donut'],
+    cookie:['food','donut'], biscuit:['food','donut'], pancake:['food','cake'], waffle:['food','cake'],
+    popcorn:['food','popcorn'], icecream:['food','icecream'], cream:['food','icecream'],
+    // Persian — vehicles & aircraft
+    'ماشین':['vehicle','car'],'خودرو':['vehicle','car'],'اتومبیل':['vehicle','car'],'قطار':['train','train'],
+    'مینی‌بوس':['vehicle','bus'],'ون':['vehicle','van'],'تاکسی':['vehicle','taxi'],'جیپ':['vehicle','car'],'آمبولانس':['vehicle','van'],'سفینه':['aircraft','plane'],
+    'دوچرخه':['vehicle','bicycle'],'موتورسیکلت':['vehicle','motorcycle'],'موتور':['vehicle','motorcycle'],
+    'اسکوتر':['vehicle','scooter'],'سه‌چرخه':['vehicle','tricycle'],'ویلچر':['vehicle','wheelchair'],
+    'تراکتور':['vehicle','tractor'],'بولدوزر':['vehicle','tractor'],'لیفتراک':['vehicle','tractor'],
+    'تریلی':['vehicle','truck'],'اتوبوس':['vehicle','bus'],'کامیون':['vehicle','truck'],
+    'تراموا':['train','tram'],'مترو':['train','tram'],'لوکوموتیو':['train','train'],
+    'هواپیما':['aircraft','plane'],'جت':['aircraft','jet'],'هلیکوپتر':['aircraft','helicopter'],
+    'بالگرد':['aircraft','helicopter'],'موشک':['aircraft','rocket'],'بالن':['aircraft','balloon'],
+    'پهپاد':['aircraft','drone'],'کشتی':['boat','ship'],'قایق':['boat','boat'],
+    'زیردریایی':['boat','submarine'],'قایقرانی':['boat','boat'],
+    // Persian — furniture & buildings
+    'صندلی':['furniture','chair'],'مبل':['furniture','sofa'],'کاناپه':['furniture','sofa'],
+    'تخت':['furniture','bed'],'تختخواب':['furniture','bed'],'گهواره':['furniture','crib'],
+    'گنجه':['furniture','wardrobe'],'کمد':['furniture','wardrobe'],'قفسه':['furniture','shelf'],
+    'چهارپایه':['furniture','stool'],'نیمکت':['furniture','bench'],
+    'کلبه':['building','house'],'ویلا':['building','house'],'عمارت':['building','house'],
+    'قصر':['building','castle'],'دژ':['building','castle'],'کلیسا':['building','church'],
+    'معبد':['building','temple'],'مسجد':['building','mosque'],'مدرسه':['building','building'],
+    'بیمارستان':['building','building'],'کتابخانه':['building','building'],'انبار':['building','building'],
+    'کارخانه':['building','building'],'آسیاب':['building','windmill'],'آپارتمان':['building','building'],
+    'آسمان‌خراش':['building','building'],'چادر':['building','tent'],'خیمه':['building','tent'],
+    'سد':['building','dam'],'قصر':['building','castle'],
+    // Persian — tools & weapons
+    'چکش':['tool','hammer'],'پتک':['tool','hammer'],'تبر':['tool','axe'],'بیل':['tool','shovel'],
+    'بیلچه':['tool','shovel'],'کلنگ':['tool','pickaxe'],'آچار':['tool','wrench'],
+    'پیچ‌گوشتی':['tool','screwdriver'],'اره':['tool','saw'],'مته':['tool','drill'],
+    'شن‌کش':['tool','rake'],'جارو':['tool','broom'],'فرچه':['tool','brush'],
+    'قیچی':['tool','scissors'],'انبردست':['tool','pliers'],'چنگک':['tool','pitchfork'],'داس':['tool','scythe'],
+    'شمشیر':['weapon','sword'],'خنجر':['weapon','dagger'],'نیزه':['weapon','spear'],'کمان':['weapon','bow'],
+    'تیر':['weapon','arrow'],'تفنگ':['weapon','rifle'],'تپانچه':['weapon','pistol'],
+    'توپخانه':['weapon','cannon'],'نارنجک':['weapon','grenade'],'بمب':['weapon','bomb'],
+    'گرز':['weapon','mace'],'شلاق':['weapon','whip'],
+    // Persian — containers & instruments
+    'جعبه':['container','box'],'صندوق':['container','chest'],'صندوقچه':['container','chest'],
+    'بشکه':['container','barrel'],'بطری':['container','bottle'],'کوزه':['container','jar'],
+    'پارچ':['container','jar'],'لیوان':['container','bottle'],'فنجان':['container','jar'],
+    'قوری':['container','kettle'],'سماور':['container','kettle'],'سطل':['container','bucket'],
+    'سبد':['container','basket'],'کیسه':['container','bag'],'کیف':['container','bag'],
+    'کوله‌پشتی':['container','backpack'],'چمدان':['container','suitcase'],'قفس':['container','cage'],
+    'گاوصندوق':['container','safe'],'مخزن':['container','tank'],'فلاسک':['container','bottle'],
+    'قمقمه':['container','bottle'],
+    'گیتار':['instrument','guitar'],'سه‌تار':['instrument','guitar'],'ویولن':['instrument','violin'],
+    'پیانو':['instrument','piano'],'ارگ':['instrument','piano'],'کیبورد':['instrument','piano'],
+    'آکاردئون':['instrument','accordion'],'طبل':['instrument','drum'],'دف':['instrument','drum'],
+    'تنبک':['instrument','drum'],'شیپور':['instrument','trumpet'],'ترومپت':['instrument','trumpet'],
+    'فلوت':['instrument','flute'],'کلارینت':['instrument','flute'],'چنگ':['instrument','harp'],
+    'سنتور':['instrument','xylophone'],'نی':['instrument','flute'],
+    // Persian — props & food
+    'چتر':['prop','umbrella'],'نردبان':['prop','ladder'],'سرسره':['prop','slide'],
+    'تاب':['prop','swing'],'الاکلنگ':['prop','seesaw'],'حصار':['prop','fence'],
+    'دروازه':['prop','gate'],'تابلو':['prop','sign'],'مجسمه':['prop','statue'],
+    'فواره':['prop','fountain'],'آلاچیق':['prop','gazebo'],'ساعت':['prop','clock'],
+    'شمع':['prop','candle'],'چراغ':['prop','lamp'],'فانوس':['prop','lamp'],
+    'پرچم':['prop','flag'],'بادبادک':['prop','kite'],'چرخ‌دنده':['prop','gear'],
+    'قرقره':['prop','gear'],'اهرم':['prop','gear'],'آهنربا':['prop','magnet'],
+    'قالی':['prop','carpet'],'فرش':['prop','carpet'],
+    'سیب':['food','apple'],'گلابی':['food','apple'],'هلو':['food','apple'],'آلو':['food','apple'],
+    'موز':['food','banana'],'پرتقال':['food','orange'],'لیمو':['food','orange'],
+    'خیار':['food','potato'],'گوجه‌فرنگی':['food','tomato'],'گوجه':['food','tomato'],
+    'هویج':['food','carrot'],'سیب‌زمینی':['food','potato'],'پیاز':['food','potato'],
+    'سیر':['food','potato'],'کدو':['food','pumpkin'],'هندوانه':['food','melon'],
+    'خربزه':['food','melon'],'انگور':['food','grapes'],'توت‌فرنگی':['food','strawberry'],
+    'گیلاس':['food','cherry'],'آلبالو':['food','cherry'],'انار':['food','apple'],
+    'خرما':['food','grapes'],'زیتون':['food','potato'],'نان':['food','bread'],
+    'کیک':['food','cake'],'شیرینی':['food','cake'],'پیتزا':['food','pizza'],
+    'همبرگر':['food','burger'],'ساندویچ':['food','burger'],'تاکو':['food','burger'],
+    'سوشی':['food','sushi'],'پاستا':['food','pasta'],'پنیر':['food','cheese'],
+    'تخم‌مرغ':['food','egg'],'بستنی':['food','icecream'],'شکلات':['food','candy'],
+    'آبنبات':['food','candy'],'دونات':['food','donut'],'کوکی':['food','donut'],
+    table:['furniture','table'], shield:['weapon','shield'], book:['prop','book'], treehouse:['building','treehouse']
+  });
+
+  var WHOLE_OBJ = normDict({
+    'بشقابپرنده':['aircraft','ufo'],
+    'فانوسدریایی':['building','lighthouse'],
+    'خانهدرختی':['building','treehouse']
+  });
+
+  var OBJ_ARCH_PAL = {
+    vehicle:{main:'#c23b2e',belly:'#e87a6a',dark:'#6e241a',accent:'#ffd83d'},
+    aircraft:{main:'#e8edf2',belly:'#ffffff',dark:'#8d97a1',accent:'#e8542e'},
+    boat:{main:'#8a5f38',belly:'#a8763e',dark:'#5d4630',accent:'#f0e3c8'},
+    train:{main:'#2e7d46',belly:'#46ad6d',dark:'#1c4630',accent:'#c23b2e'},
+    furniture:{main:'#a8763e',belly:'#c9a876',dark:'#5d4630',accent:'#7a4a28'},
+    building:{main:'#f0e3c8',belly:'#f7ecd4',dark:'#8a6a45',accent:'#c23b2e'},
+    tool:{main:'#9aa3ad',belly:'#c9ced6',dark:'#4a5560',accent:'#8a5f38'},
+    weapon:{main:'#cfd8e3',belly:'#eef1f5',dark:'#7d8a99',accent:'#ffb03a'},
+    container:{main:'#a8763e',belly:'#c9a876',dark:'#5d4630',accent:'#8a5f38'},
+    instrument:{main:'#8a5a34',belly:'#b08a5e',dark:'#4a2c16',accent:'#e8c54a'},
+    prop:{main:'#c9ced6',belly:'#e8edf2',dark:'#6b7a8a',accent:'#e8542e'},
+    food:{main:'#e8542e',belly:'#ffb03a',dark:'#8a3414',accent:'#3fa362'}
+  };
+  var OBJ_ARCH_SIZE = { vehicle:1.25, aircraft:1.3, boat:1.25, train:1.5, furniture:0.95,
+                        building:1.7, tool:0.75, weapon:0.85, container:0.75, instrument:0.85,
+                        prop:0.85, food:0.6 };
+
+  var OBJ_PART_WORDS = normDict({
+    wheel:'wheels', roof:'roof', chimney:'chimney', door:'door', window:'window', windows:'window',
+    sail:'sail', mast:'mast', dome:'dome', spire:'spire', turret:'turret', propeller:'propeller',
+    blade:'blade', handle:'handle', seat:'seat', drawer:'drawer', strings:'strings', pedal:'pedals',
+    pedals:'pedals', cockpit:'cockpit', cargo:'cargo', fin:'fin', antenna:'antenna', radar:'radar',
+    'چرخ':'wheels','سقف':'roof','دودکش':'chimney','پنجره':'window','بادبان':'sail','دکل':'mast',
+    'گنبد':'dome','مناره':'spire','برجک':'turret','ملخ':'propeller','تیغه':'blade','دسته':'handle',
+    'کشو':'drawer','سیم':'strings','پدال':'pedals','سکان':'fin'
+  });
+
+  var EVENT_WORDS = normDict({
+    earthquake:'quake', quake:'quake', tremor:'quake', 'زلزله':'quake',
+    explosion:'explosion', explode:'explosion', exploding:'explosion', blast:'explosion', 'انفجار':'explosion',
+    eruption:'eruption', erupt:'eruption', 'آتشفشان':'eruption',
+    fireworks:'fireworks', firework:'fireworks', pyrotechnics:'fireworks', 'آتشبازی':'fireworks',
+    meteor:'meteor', meteorite:'meteor', comet:'meteor', 'شهاب':'meteor', 'شهابسنگ':'meteor',
+    eclipse:'eclipse', 'کسوف':'eclipse',
+    aurora:'aurora', 'شفق':'aurora',
+    party:'party', celebration:'party', festival:'party', carnival:'party', wedding:'party',
+    birthday:'party', fiesta:'party', dance:'party', dancing:'party',
+    'جشن':'party','مهمانی':'party','عروسی':'party','تولد':'party','رقص':'party',
+    tornado:'tornado', hurricane:'tornado', cyclone:'tornado', twister:'tornado', 'گردباد':'tornado',
+    tsunami:'tsunami', 'سونامی':'tsunami',
+    lightning:'lightning', thunderbolt:'lightning', 'رعدوبرق':'lightning', 'رعد':'lightning',
+    wildfire:'wildfire', drought:'drought', heatwave:'drought',
+    hail:'hail', hailstorm:'hail', 'تگرگ':'hail',
+    rainbow:'rainbow', 'رنگینکمان':'rainbow',
+    blizzard:'snow', downpour:'rain',
+    rain:'rain', 'باران':'rain', 'بارون':'rain',
+    snow:'snow', 'برف':'snow',
+    storm:'storm', 'طوفان':'storm',
+    wind:'wind', windy:'wind', 'باد':'wind',
+    fog:'fog', 'مه':'fog',
+    flood:'flood', 'سیل':'flood', 'سیلاب':'flood'
+  });
+
+  var OBJ_LIST = dictList(OBJECT_WORDS);
+  var OBJP_LIST = dictList(OBJ_PART_WORDS);
+  var EVENT_LIST = dictList(EVENT_WORDS);
+  var INTENSE_WORDS = ['شدید','قوی','سنگین','heavy','strong','severe','big','بزرگ','huge','massive','violent','mighty','غول'];
+  var GENTLE_WORDS = ['light','gentle','small','soft','کوچک','سبک','ملایم','tiny'];
+
+  // Longest-fragment scan with anti-collision rules: exact token always
+  // counts; longer keys may match at a token's start (compounds) or
+  // anywhere (very long keys: earthquake, spaceship...). Short keys never
+  // substring-match, so 'car' can't hide in 'scarpet', 'can' not in 'candle'.
+  function scanWordList(list, tokens) {
+    var best = null, bestLen = -1, i, j;
+    for (i = 0; i < list.length; i++) {
+      var k = list[i][0];
+      for (j = 0; j < tokens.length; j++) {
+        var t = tokens[j];
+        var hit = (t === k);
+        if (!hit && k.length >= 5 && t.indexOf(k) === 0) hit = true;
+        if (!hit && k.length >= 7 && t.indexOf(k) >= 0) hit = true;
+        if (!hit && t.length === k.length + 1 && t.slice(-1) === 's' && t.slice(0, -1) === k) hit = true;
+        if (hit && k.length > bestLen) { best = list[i][1]; bestLen = k.length; }
+      }
+    }
+    return best === null ? null : { value: best, hitLen: bestLen };
+  }
+
+  function describeObject(text) {
+    var norm = normalizeText(text);
+    if (!norm) return null;
+    var tokens = norm.split(' ').filter(Boolean);
+    var squashed = norm.replace(/ /g, '');
+    var arch, sub, hitLen;
+    if (WHOLE_OBJ[squashed]) {
+      arch = WHOLE_OBJ[squashed][0]; sub = WHOLE_OBJ[squashed][1]; hitLen = 1000;
+    } else {
+      var hit = scanWordList(OBJ_LIST, tokens);
+      if (!hit) return null;
+      arch = hit.value[0]; sub = hit.value[1]; hitLen = hit.hitLen;
+    }
+
+    var colHit = scanHit(COLOR_LIST, tokens);
+    var bp = OBJ_ARCH_PAL[arch] || OBJ_ARCH_PAL.prop;
+    var colors = colHit
+      ? { main: colHit, belly: shade(colHit, 1.5), dark: shade(colHit, 0.55), accent: shade(colHit, 0.8) }
+      : { main: bp.main, belly: bp.belly, dark: bp.dark, accent: bp.accent };
+
+    function tokHas(words) {
+      return tokens.some(function (t) { return words.some(function (w) { return t.indexOf(normFa(w)) >= 0; }); });
+    }
+    var material = 'plain', flammable = false;
+    if (tokHas(['wood', 'چوب'])) { material = 'wood'; flammable = true; }
+    if (tokHas(['metal', 'steel', 'iron', 'فلز', 'آهن', 'فولاد'])) material = 'metal';
+    if (tokHas(['glass', 'شیشه'])) material = 'glass';
+    if (tokHas(['fabric', 'cloth', 'پارچه', 'مخمل'])) { material = 'fabric'; flammable = true; }
+    if (tokHas(['stone', 'سنگ'])) material = 'stone';
+    if (material === 'wood' && !colHit) colors = { main: '#a8763e', belly: '#c9a876', dark: '#5d4630', accent: '#7a4a28' };
+    if (material === 'metal' && !colHit) colors = { main: '#9aa3ad', belly: '#c9ced6', dark: '#4a5560', accent: '#ffb03a' };
+    if (material === 'glass' && !colHit) colors = { main: '#9fd8e8', belly: '#cfeef7', dark: '#4a8aa8', accent: '#bfe4ff' };
+    if (material === 'stone' && !colHit) colors = { main: '#9aa3ad', belly: '#c3ccd4', dark: '#5d6670', accent: '#e8e2d2' };
+    if (material === 'plain' && (arch === 'furniture' || arch === 'container' || arch === 'boat')) flammable = true;
+
+    var parts = {};
+    scanAll(OBJP_LIST, tokens, parts);
+    var cparts = {};
+    scanAll(PART_LIST, tokens, cparts);
+    if (cparts.wings) parts.wings = true;
+    if (cparts.horns) parts.horns = true;
+    if (cparts.spikes) parts.spikes = true;
+
+    var elements = {};
+    scanAll(MAT_LIST, tokens, elements);
+    var elList = Object.keys(elements).filter(function (k) { return elements[k]; });
+
+    var sizeF = 1, anySize = false, i, j;
+    for (i = 0; i < SIZE_LIST.length; i++) {
+      for (j = 0; j < tokens.length; j++) {
+        if (tokens[j].indexOf(SIZE_LIST[i][0]) >= 0) { sizeF *= SIZE_LIST[i][1]; anySize = true; break; }
+      }
+    }
+    var baseSize = OBJ_ARCH_SIZE[arch] || 0.9;
+    var size = Math.max(0.3, Math.min(3.0, baseSize * (anySize ? sizeF : 1)));
+
+    var faName = null;
+    for (var fi = 0; fi < tokens.length; fi++) {
+      if (/[^\u0000-\u007F]/.test(tokens[fi]) && OBJECT_WORDS[tokens[fi]]) { faName = tokens[fi]; break; }
+    }
+    var ospec = {
+      kind: 'object', arch: arch, sub: sub, colors: colors,
+      material: material, parts: parts,
+      glow: norm.indexOf('درخش') >= 0 || tokens.some(function (t) { return t.indexOf('glow') >= 0 || t.indexOf('sparkl') >= 0; })
+    };
+
+    return {
+      name: norm, elements: elList.slice(0, 2), locomotion: 'static',
+      flammable: !!flammable, behavior: 'guard', size: +size.toFixed(2),
+      glyph: 'object', material: false, fa: faName, color: colors.main,
+      spec: ospec, meaningful: true, hitLen: hitLen
+    };
+  }
+
+  function describeEvent(text) {
+    var norm = normalizeText(text);
+    if (!norm) return null;
+    var tokens = norm.split(' ').filter(Boolean);
+    var hit = scanWordList(EVENT_LIST, tokens);
+    if (!hit) return null;
+    var I = 1, i;
+    for (i = 0; i < tokens.length; i++) {
+      if (INTENSE_WORDS.indexOf(tokens[i]) >= 0) I *= 1.6;
+      if (GENTLE_WORDS.indexOf(tokens[i]) >= 0) I *= 0.6;
+    }
+    I = Math.max(0.5, Math.min(2.2, I));
+    return { kind: hit.value, intensity: Math.round(I * 100) / 100, hitLen: hit.hitLen };
   }
 
   // Main resolver. With strict=true, unknown words return null instead of
@@ -1629,6 +2008,8 @@
   global.Vocab = {
     get: get,
     describe: describe,
+    describeObject: describeObject,
+    describeEvent: describeEvent,
     hasWhole: function (t) { var n = normalizeText(t); return !!(WHOLE_SPECS[n] || WHOLE_SPECS[n.replace(/ /g, '')]); },
     resolvePhrase: resolvePhrase,
     merge: merge,

@@ -128,13 +128,47 @@ probe describes 100% of sampled words into ~224,000 distinct
 creatures by single words alone. Described creatures persist their
 spec in saves and share links.
 
+## Things & events (compositional objects and phenomena)
+
+The same decompose-and-build trick covers **everything else**.
+`Vocab.describeObject()` (~340 English/Persian object words across 12
+archetypes — land vehicles, trains, aircraft, boats, furniture,
+buildings, tools, weapons, containers, instruments, props and food)
+composes a build spec from the longest meaning fragment plus color,
+material (wood/glass/metal/stone/fabric), size and playful part extras:
+«ماشین قرمز» is a red car, *fire truck* is a truck carrying the fire
+element, *wooden throne* a flammable gold-accented throne. Any word or
+phrase naming a thing — *glass bottle*, *velvet sofa*, a *winged
+grandfather clock* — becomes a static, clickable, undoable entity built by
+the universal `R.objectSpec` builder (169 named sub-builders: cars,
+trams, blimps, pianos, castles, mosques, haunted nothing… and every
+vehicle/furniture/food in between), and persists in saves/share links
+through its spec, exactly like described creatures. Exact one-word
+presets (`car`, `chair`, `volcano`) keep their classic models; the
+object describer owns phrases and everything else.
+
+`Vocab.describeEvent()` does the same for phenomena — 21 kinds:
+*explosion* («انفجار»), *meteor, fireworks, eruption, party* («جشن»,
+with confetti and guests), *tornado* (a moving dust funnel that drags
+nearby beings), *tsunami, lightning, wildfire, drought, hail,
+rainbow, eclipse, aurora*, plus the weather words. Intensifiers scale
+it («انفجار شدید», *light rain*). When you speak, creature/object/event
+descriptions compete by longest meaning hit and the winner acts:
+events reuse the weather, terrain, fire and particle systems (a meteor
+digs a crater, an eruption raises the peak, a tsunami floods the
+basin), sky states (rainbow arc, aurora ribbons, eclipse dimming) are
+drawn by the renderer, and every event is undoable. The old
+flying-star placeholders for *rainbow*/*lightning* gave way to the real
+sky events.
+
 ## Testing
 
 `tests/chaos-test.js` is a seeded Node-only fuzz/stress harness: each
-suite (~1,850 assertions) hammers resolution (typos, mutations,
+suite (~2,820 assertions) hammers resolution (typos, mutations,
 invented words, mixed scripts), `describe()` invariants and the
 creature lexicon (body-plan and trait checks for hundreds of EN/FA
-animals, combination distinctness), model builds, a chaotic world
+animals, combination distinctness), object/event describers and
+builders plus creature/object/event world arbitration, model builds, a chaotic world
 (spawns, fusions, quakes, weather, map growth, 1,500 ticks,
 mid-chaos save/share round-trips), the renderer at random
 cameras/weather, undo/clear and garbage inputs.
