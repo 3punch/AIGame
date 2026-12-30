@@ -458,8 +458,18 @@ function runSuite(seed) {
   const wg = new W(99);
   wg.spawnWord('duck'); wg.spawnWord('unicorn');
   const sizes = [];
-  for (let i = 0; i < 4; i++) { noThrow(() => wg.spawnWord('نقشه بزرگ'), 'expand step ' + i); sizes.push(wg.GW); }
-  ok(sizes[0] === 64 && sizes[1] === 80 && sizes[2] === 96 && sizes[3] === 96, 'growth sequence 48->64->80->96->96: ' + sizes.join(','));
+  for (let i = 0; i < 7; i++) { noThrow(() => wg.spawnWord('نقشه بزرگ'), 'expand step ' + i); sizes.push(wg.GW); }
+  ok(sizes[0] === 64 && sizes[1] === 80 && sizes[2] === 96 && sizes[3] === 112 && sizes[4] === 128 && sizes[5] === 128 && sizes[6] === 128, 'growth sequence 48->64->80->96->112->128 cap: ' + sizes.join(','));
+  // mixed-language / any-order map phrases all grow the world
+  const wg2 = new W(seed ^ 0x9a9);
+  noThrow(() => wg2.spawnWord('map بزرگتر'), 'spawn map بزرگتر');
+  ok(wg2.GW === 64, 'map بزرگتر grows map');
+  noThrow(() => wg2.spawnWord('بزرگتر map'), 'spawn بزرگتر map');
+  ok(wg2.GW === 80, 'بزرگتر map grows map');
+  noThrow(() => wg2.spawnWord('bigger map'), 'spawn bigger map');
+  ok(wg2.GW === 96, 'bigger map grows map');
+  noThrow(() => wg2.spawnWord('گنده کن دنیا را'), 'spawn گنده کن دنیا را');
+  ok(wg2.GW === 112, 'گنده...دنیا grows map');
   ok(wg.entities.every(e => Number.isFinite(e.x) && e.x >= 0 && e.x <= wg.SIZE), 'beings scaled into grown world');
   for (let i = 0; i < 300; i++) wg.tick(1 / 60);
   worldInvariants(wg, 'grown world after ticks');

@@ -17,7 +17,7 @@
   'use strict';
 
   var DEFAULT_CELLS = 48;
-  var MAX_CELLS = 96;
+  var MAX_CELLS = 128;
   var CELL = 2;                     // world units per cell
   var FIRE_MAX = 200;               // ticks a fire cell lives (~3.3s at 60fps)
 
@@ -659,8 +659,9 @@
       this.earthquake(strong ? 1.7 : 1);
       return { env: 'earthquake', msg: strong ? 'A mighty earthquake shakes the world!' : 'Earthquake! The ground trembles!' };
     }
-    if (hasPhrase('نقشه بزرگ') || hasPhrase('مپ بزرگ') || hasPhrase('دنیا بزرگ') || hasPhrase('نقشه را بزرگ') ||
-        hasPhrase('بزرگ کن') || hasPhrase('bigger map') || hasPhrase('enlarge') || hasPhrase('expand') ||
+    var mapTok = hasTok('map', 'مپ', 'نقشه', 'world', 'دنیا', 'زمین');
+    var bigTok = hasTok('بزرگ', 'بزرگتر', 'گنده', 'big', 'bigger', 'large', 'huge', 'grow', 'expand', 'enlarge', 'گسترش');
+    if ((mapTok && bigTok) || hasPhrase('بزرگ کن') || hasPhrase('enlarge') || hasPhrase('expand') ||
         (tokens.length === 1 && (tokens[0] === 'بزرگ' || tokens[0] === 'بزرگتر' || tokens[0] === 'big' || tokens[0] === 'bigger'))) {
       var grew = this.expandMap();
       return { env: 'expand', msg: grew ? 'The world grew bigger!' : 'This world is already huge!' };

@@ -130,7 +130,7 @@
     this.ctx = canvas.getContext('2d');
     this.azimuth = 0.85;
     this.elevation = 0.62;
-    var S0 = global.Game.SIZE || 96;
+    var S0 = global.Game.SIZE || 128;
     this.radius = S0 * 1.25;
     this.target = { x: S0 / 2, y: 4, z: S0 / 2 };
     this.lightMul = 1;

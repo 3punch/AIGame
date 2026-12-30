@@ -73,7 +73,7 @@ checked *before* the creature vocabulary, in English or فارسی:
 | `fog` / «مه» | fog rolls in and visibility drops |
 | `flood` / «سیل» | the basin overflows and the lowlands submerge |
 | `night` / «شب», `day` / «روز» | night falls (stars, moon) or the sun returns and the sky clears |
-| `نقشه بزرگ` / `bigger map` | the world **grows** — up to 96×96 cells — terrain, beings and camera follow |
+| `نقشه بزرگ` / `map بزرگتر` / `bigger map` (any order, either language) | the world **grows** +16 cells a step, up to 128×128 — terrain, beings and camera follow |
 
 Typing `lake` («دریاچه») or `sea` («دریا») digs a real pond in the land
 right where you speak it and fills it with water, instead of raining
